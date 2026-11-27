@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+"use strict";
+/* Second Brain: a local, private record of notes, ideas, thoughts and screenshots.
+   No dependencies. Listens on this computer only. Nothing is sent anywhere.
+
+     node app/server.js [--port 4317] [--dir <record folder>] [--open]
+
+   The record is a folder outside the code repository, so it can never be pushed by accident:
+     log/YYYY-MM.jsonl      one line per event, appended in order, never edited in place
+     files/YYYY-MM/<id>/    screenshots and files attached to an entry                       */
+const { sort } = require("./sort");
+const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto"), { spawn } = require("child_process");
+
+const args = process.argv.slice(2), arg = n => { const i = args.indexOf("--"+n); return i >= 0 ? args[i+1] : undefined; };
+const PORT = +(arg("port") || process.env.SECONDBRAIN_PORT || 4317);
+const ROOT = path.resolve(arg("dir") || process.env.SECONDBRAIN_DIR || path.join(__dirname, "..", "..", "2ndbrain-record"));
+const LOG = path.join(ROOT, "log"), FILES = path.join(ROOT, "files");
+const AREAS = ["Work", "Passion projects", "Learning", "Money", "Personal life", "Homelab & tech", "Health", "Unsorted"];
+const TYPES = ["note", "idea", "thought", "todo", "question", "decision"];
+const INLINE = new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);      // shown in the page; everything else is offered as a download
+const MAX_BODY = 90*1024*1024, MAX_FILE = 25*1024*1024;
+
+fs.mkdirSync(LOG, {recursive:true}); fs.mkdirSync(FILES, {recursive:true});
+
+/* ---------------------------------------------------------------- the record */
+const entries = new Map();                                 // id -> entry, the log folded into its current state
+const pad = n => String(n).padStart(2, "0");
+const monthOf = d => d.getFullYear()+"-"+pad(d.getMonth()+1);
+const newId = d => d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+"-"+crypto.randomBytes(3).toString("hex");
+
+function apply(ev, logFile){
+  if(ev.op === "add"){ entries.set(ev.id, {id:ev.id, ts:ev.ts, type:ev.type, text:ev.text || "", project:ev.project || "", area:ev.area || "Unsorted", tags:ev.tags || [], files:ev.files || [], auto:ev.auto || [], logs:new Set([logFile])}); }
+  else if(ev.op === "edit"){ const e = entries.get(ev.id); if(e){ Object.assign(e, ev.set); if(ev.by !== "sorter") e.edited = ev.ts; e.logs.add(logFile); } }
+  else if(ev.op === "delete") entries.delete(ev.id);
+}
+function load(){ let bad = 0;
+  for(const f of fs.readdirSync(LOG).filter(f => /^\d{4}-\d{2}\.jsonl$/.test(f)).sort())
+    for(const line of fs.readFileSync(path.join(LOG, f), "utf8").split("\n")){ if(!line.trim()) continue; try{ apply(JSON.parse(line), f); }catch(e){ bad++; } }
+  if(bad) console.warn("  "+bad+" unreadable line(s) in the log were skipped.");
+}
+function append(ev){ const f = monthOf(new Date())+".jsonl", fd = fs.openSync(path.join(LOG, f), "a");
+  try{ fs.writeSync(fd, JSON.stringify(ev)+"\n"); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+  apply(ev, f); }
+const pub = e => ({id:e.id, ts:e.ts, edited:e.edited, auto:e.auto, type:e.type, text:e.text, project:e.project, area:e.area, tags:e.tags, files:e.files.map(f => ({name:f.name, mime:f.mime, bytes:f.bytes}))});
+const all = () => [...entries.values()].sort((a, b) => a.ts < b.ts ? 1 : -1).map(pub);
+
+/* ---------------------------------------------------------------- checking what comes in */
+const str = (v, max) => typeof v === "string" ? v.replace(/\r\n/g, "\n").slice(0, max) : "";
+const one = (v, max) => str(v, max).replace(/\s+/g, " ").trim();
+function fields(b, partial){ const o = {};
+  if(!partial || b.type !== undefined){ if(!TYPES.includes(b.type)) throw new Error("Unknown type."); o.type = b.type; }
+  if(!partial || b.text !== undefined) o.text = str(b.text, 200000).trim();
+  if(!partial || b.project !== undefined) o.project = one(b.project, 120);
+  if(!partial || b.area !== undefined) o.area = AREAS.includes(b.area) ? b.area : "Unsorted";
+  if(!partial || b.tags !== undefined) o.tags = [...new Set((Array.isArray(b.tags) ? b.tags : []).map(t => one(t, 40).replace(/^#+/, "").toLowerCase()).filter(Boolean))].slice(0, 20);
+  return o; }
+const safeName = n => (path.basename(one(n, 200)).replace(/[^\w.\- ()]/g, "_").replace(/^\.+/, "").slice(-80) || "file");
+
+function addEntry(b){ const now = new Date(), id = newId(now), files = [], text = str(b.text, 200000).trim();
+  const list = Array.isArray(b.files) ? b.files.slice(0, 20) : [];
+  if(!text && !list.length) throw new Error("Nothing to save: write something or attach a file.");
+  if(list.length){ const rel = path.join("files", monthOf(now), id), dir = path.join(ROOT, rel); fs.mkdirSync(dir, {recursive:true});
+    list.forEach((f, k) => { const buf = Buffer.from(String(f.data || ""), "base64"); if(!buf.length) throw new Error("An attached file was empty."); if(buf.length > MAX_FILE) throw new Error("A file is larger than 25 MB.");
+      const name = safeName(f.name), stored = k+"-"+name; fs.writeFileSync(path.join(dir, stored), buf);
+      files.push({name, file:path.join(rel, stored).split(path.sep).join("/"), mime:one(f.mime, 80).toLowerCase(), bytes:buf.length, sha256:crypto.createHash("sha256").update(buf).digest("hex")}); }); }
+  const g = sort(text, files, [...entries.values()]), auto = [], o = {text};      // whatever the person did not choose is sorted for them, and marked as such
+  o.type = TYPES.includes(b.type) ? b.type : (auto.push("type"), g.type);
+  o.project = one(b.project, 120) || (g.project ? (auto.push("project"), g.project) : (auto.push("project"), ""));
+  o.area = AREAS.includes(b.area) ? b.area : (auto.push("area"), g.area);
+  o.tags = [...new Set(fields({tags:b.tags}, true).tags.concat(g.tags))].slice(0, 20);
+  append(Object.assign({op:"add", id, ts:now.toISOString()}, o, {files, auto, via:"capture"}));
+  return pub(entries.get(id)); }
+function resort(){ let n = 0;                               // after a correction, entries that were sorted automatically are sorted again with what was just learned
+  for(const e of [...entries.values()]){ if(!e.auto.length) continue; const g = sort(e.text, e.files, [...entries.values()].filter(x => x !== e)), set = {};
+    for(const k of e.auto) if(g[k] !== e[k] && !(k === "project" && !g[k] && e[k])) set[k] = g[k];
+    if(Object.keys(set).length){ append({op:"edit", id:e.id, ts:new Date().toISOString(), set, by:"sorter"}); n++; } }
+  return n; }
+
+function removeEntry(id){ const e = entries.get(id); if(!e) return false;                 // delete for good: its lines leave the log, its files leave the disk, and a dated gap stays
+  for(const f of e.logs){ const p = path.join(LOG, f), keep = fs.readFileSync(p, "utf8").split("\n").filter(l => { if(!l.trim()) return false; try{ return JSON.parse(l).id !== id; }catch(x){ return true; } });
+    fs.writeFileSync(p+".tmp", keep.length ? keep.join("\n")+"\n" : ""); fs.renameSync(p+".tmp", p); }
+  for(const f of e.files){ const dir = path.dirname(path.join(ROOT, f.file)); if(dir.startsWith(FILES+path.sep)) fs.rmSync(dir, {recursive:true, force:true}); }
+  append({op:"delete", id, ts:new Date().toISOString()}); return true; }
+
+/* ---------------------------------------------------------------- pages */
+const PUBLIC = path.join(__dirname, "public"), FIELD = path.join(__dirname, "field");
+const HEAD = '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n';
+function fieldPage(){ const t = fs.readFileSync(path.join(FIELD, "template.html"), "utf8").replace(/<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com[^>]*>\n?/, ""), js = fs.readFileSync(path.join(FIELD, "app.js"), "utf8"), i = t.indexOf('<div id="app">');
+  const LS = String.fromCharCode(0x2028), PS = String.fromCharCode(0x2029);      // safe to place inside a script tag
+  const data = JSON.stringify({entries:all().reverse(), areas:AREAS, dir:ROOT}).replace(/</g, "\\u003c").split(LS).join("\\u2028").split(PS).join("\\u2029");
+  return HEAD+t.slice(0, i)+"</head>\n<body>\n"+t.slice(i)+"\n<script>window.__RECORD__ = "+data+";</script>\n<script>\n"+js+"</script>\n</body>\n</html>\n"; }
+const emptyField = () => HEAD+'<title>Second Brain</title><style>body{margin:0;background:#000;color:#fff;font:16px -apple-system,"Segoe UI",system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center}a{color:#00fbc5}</style></head><body><div><h1 style="font-size:22px">Nothing in your record yet</h1><p style="color:rgba(235,235,245,.6)">The Field draws one speck per entry. <a href="/">Add your first note</a>.</p></div></body></html>';
+
+/* ---------------------------------------------------------------- the server */
+const HOSTS = new Set(["localhost:"+PORT, "127.0.0.1:"+PORT, "[::1]:"+PORT]), ORIGINS = new Set([...HOSTS].map(h => "http://"+h));
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+function send(res, code, body, type, extra){ const buf = Buffer.isBuffer(body) ? body : Buffer.from(body); res.writeHead(code, Object.assign({"Content-Type":type, "Content-Length":buf.length, "X-Content-Type-Options":"nosniff", "Cache-Control":"no-store", "Referrer-Policy":"no-referrer"}, extra)); res.end(buf); }
+const json = (res, code, o) => send(res, code, JSON.stringify(o), "application/json; charset=utf-8");
+const page = (res, html) => send(res, 200, html, "text/html; charset=utf-8", {"Content-Security-Policy":CSP});
+function body(req){ return new Promise((ok, no) => { const parts = []; let n = 0;
+  req.on("data", c => { n += c.length; if(n > MAX_BODY){ no(Object.assign(new Error("That is too much to save at once (90 MB limit)."), {code:413})); req.destroy(); } else parts.push(c); });
+  req.on("end", () => { try{ ok(JSON.parse(Buffer.concat(parts).toString("utf8") || "{}")); }catch(e){ no(Object.assign(new Error("The request was not valid JSON."), {code:400})); } }); req.on("error", no); }); }
+
+const server = http.createServer(async (req, res) => {
+  try{
+    if(!HOSTS.has(req.headers.host)) return send(res, 403, "Forbidden", "text/plain");            // only this computer, by its own name
+    const url = new URL(req.url, "http://"+req.headers.host), p = url.pathname, m = req.method;
+    if(m !== "GET" && m !== "HEAD"){ if(req.headers["x-2b"] !== "1" || (req.headers.origin && !ORIGINS.has(req.headers.origin)) || !/^application\/json/.test(req.headers["content-type"] || "application/json")) return json(res, 403, {error:"Forbidden."}); }   // other websites cannot write to the record
+    if(m === "GET" && p === "/") return page(res, fs.readFileSync(path.join(PUBLIC, "index.html")));
+    if(m === "GET" && p === "/field") return page(res, entries.size ? fieldPage() : emptyField());
+    if(m === "GET" && p === "/api/entries") return json(res, 200, {entries:all(), dir:ROOT, areas:AREAS, types:TYPES});
+    if(m === "POST" && p === "/api/entries") return json(res, 201, {entry:addEntry(await body(req))});
+    const one2 = /^\/api\/entries\/([\w-]{1,40})$/.exec(p);
+    if(one2 && m === "PATCH"){ const e = entries.get(one2[1]); if(!e) return json(res, 404, {error:"That entry is gone."}); const set = fields(await body(req), true);
+      if(set.text === "" && !e.files.length) return json(res, 400, {error:"An entry needs some text or a file."}); for(const k of ["type", "project", "area"]) if(set[k] === e[k]) delete set[k]; if(set.text === e.text) delete set.text; if(set.tags && set.tags.join() === e.tags.join()) delete set.tags;
+      let moved = 0; if(Object.keys(set).length){ set.auto = e.auto.filter(k => !(k in set)); append({op:"edit", id:e.id, ts:new Date().toISOString(), set}); moved = resort(); }      // what the person changes is theirs from now on, and teaches the sorter
+      return json(res, 200, {entry:pub(entries.get(e.id)), resorted:moved, entries:moved ? all() : undefined}); }
+    if(one2 && m === "DELETE") return removeEntry(one2[1]) ? json(res, 200, {ok:true}) : json(res, 404, {error:"That entry is gone."});
+    const fm = /^\/files\/([\w-]{1,40})\/(\d{1,2})$/.exec(p);
+    if(fm && m === "GET"){ const e = entries.get(fm[1]), f = e && e.files[+fm[2]]; if(!f) return send(res, 404, "Not found", "text/plain");
+      const full = path.resolve(ROOT, f.file); if(!full.startsWith(FILES+path.sep) || !fs.existsSync(full)) return send(res, 404, "Not found", "text/plain");
+      const inline = INLINE.has(f.mime);
+      return send(res, 200, fs.readFileSync(full), inline ? f.mime : "application/octet-stream", {"Content-Disposition":(inline ? "inline" : "attachment")+'; filename="'+f.name.replace(/[^\w.\- ()]/g, "_")+'"', "Content-Security-Policy":"default-src 'none'; sandbox", "Cache-Control":"private, max-age=31536000, immutable"}); }
+    return send(res, 404, "Not found", "text/plain");
+  }catch(e){ const code = e.code === 413 ? 413 : e instanceof SyntaxError || e.code === 400 || /^(Unknown|Nothing|An attached|A file)/.test(e.message) ? 400 : 500; if(code === 500) console.error(e); if(!res.headersSent) json(res, code, {error:code === 500 ? "Something went wrong while saving. Nothing was lost; try again." : e.message}); }
+});
+
+load();
+server.on("error", e => { console.error(e.code === "EADDRINUSE" ? "\n  Port "+PORT+" is already in use. Second Brain may already be running: open http://localhost:"+PORT+"\n  To use another port: node app/server.js --port 4318\n" : e); process.exit(1); });
+server.listen(PORT, "127.0.0.1", () => { const url = "http://localhost:"+PORT;
+  console.log("\n  Second Brain is running.\n\n  Open:    "+url+"\n  Record:  "+ROOT+"  ("+entries.size+" entries)\n\n  Leave this window open while you use it. Close it, or press Ctrl+C, to stop.\n");
+  if(args.includes("--open")){ const c = process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]]; try{ spawn(c[0], c[1], {stdio:"ignore", detached:true}).on("error", () => {}).unref(); }catch(e){} } });

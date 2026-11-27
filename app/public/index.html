@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Second Brain</title>
+<style>
+:root{
+  --bg:#000; --bg2:#1c1c1e; --bg3:#2c2c2e; --fill:rgba(120,120,128,.28); --fill2:rgba(120,120,128,.18); --line:rgba(84,84,88,.6);
+  --ink:#fff; --ink-2:rgba(235,235,245,.72); --ink-3:rgba(235,235,245,.48); --accent:#00fbc5; --warn:#ffd60a; --bad:#ff453a;
+  --text:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","Helvetica Neue",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--text);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:780px;margin:0 auto;padding:22px 16px 80px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:26px;letter-spacing:-.02em;margin:0}
+#where{font-size:12.5px;color:var(--ink-3);margin-top:3px;word-break:break-all}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:10px;background:var(--fill);font-weight:500;font-size:14.5px;text-decoration:none;color:var(--ink)}
+.btn:hover{background:rgba(120,120,128,.4)}
+.btn.pri{background:var(--accent);color:#000;font-weight:650}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:default}
+.card{background:var(--bg2);border-radius:16px;padding:14px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--fill2);border-radius:11px;padding:3px;margin-bottom:10px}
+.seg button{flex:1 1 auto;padding:6px 10px;border-radius:8px;font-size:14px;color:var(--ink-2);white-space:nowrap}
+.seg button[aria-pressed=true]{background:#636366;color:#fff;font-weight:600}
+textarea{display:block;width:100%;min-height:120px;resize:vertical;border:0;border-radius:11px;background:var(--bg3);padding:11px 13px;line-height:1.5}
+textarea::placeholder,input::placeholder{color:var(--ink-3)}
+.row{display:grid;grid-template-columns:1.3fr 1fr 1.2fr;gap:8px;margin-top:8px}
+.row input,.row select,#q,#fType{width:100%;border:0;border-radius:10px;background:var(--bg3);padding:9px 11px;font-size:14.5px;min-width:0}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
+.hint{font-size:12.5px;color:var(--ink-3)}
+kbd{font:600 11px var(--text);border:1px solid var(--line);border-radius:5px;padding:1px 5px;color:var(--ink-2)}
+#atts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.att{position:relative;background:var(--bg3);border-radius:10px;overflow:hidden;font-size:12.5px;color:var(--ink-2)}
+.att img{display:block;height:84px;max-width:180px;object-fit:cover}
+.att span{display:block;padding:8px 30px 8px 10px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att button{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.7);color:#fff;font-size:14px;line-height:1}
+#mine{margin-top:10px}
+#mine summary{font-size:13px;color:var(--ink-3);cursor:pointer;width:max-content;padding:2px 0}
+#mine summary:hover{color:var(--ink-2)}
+#mine .seg{margin:8px 0 0}
+.auto{font-size:11.5px;color:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:1px 7px}
+#composer.drag{outline:2px dashed var(--accent);outline-offset:3px}
+#warn{margin-top:10px;padding:10px 12px;border-radius:11px;background:rgba(255,214,10,.13);color:var(--ink);font-size:14px}
+#warn .btn{margin:8px 8px 0 0;padding:6px 12px;font-size:13.5px}
+#msg{min-height:20px;font-size:13.5px;color:var(--ink-2)}
+#msg.bad{color:var(--bad)}
+.bar{display:grid;grid-template-columns:1fr 170px;gap:8px;margin:26px 0 10px}
+h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin:20px 4px 8px;font-weight:600}
+.entry{background:var(--bg2);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:12.5px;color:var(--ink-3)}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:600;font-size:12px;background:var(--fill);color:var(--ink)}
+.pill.idea{background:rgba(191,90,242,.28)} .pill.thought{background:rgba(100,210,255,.24)} .pill.todo{background:rgba(255,159,10,.28)} .pill.question{background:rgba(255,214,10,.24)} .pill.decision{background:rgba(48,209,88,.26)}
+.meta .sp{flex:1}
+.meta button{color:var(--ink-3);font-size:12.5px;padding:2px 6px;border-radius:6px}
+.meta button:hover{color:var(--ink);background:var(--fill2)}
+.meta button.sure{color:var(--bad);font-weight:600}
+.text{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:7px}
+.text.clamp{max-height:9.2em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.text a{color:var(--accent)}
+.more{font-size:13px;color:var(--accent);padding:4px 0}
+.imgs{display:flex;flex-wrap:wrap;gap:8px;margin-top:9px}
+.imgs a{display:block;border-radius:10px;overflow:hidden;background:var(--bg3)}
+.imgs img{display:block;max-height:220px;max-width:100%}
+.file{display:inline-block;margin-top:8px;padding:6px 11px;border-radius:9px;background:var(--bg3);font-size:13.5px;color:var(--ink-2);text-decoration:none}
+.tags{margin-top:8px;font-size:12.5px;color:var(--ink-3)}
+.tags button{color:var(--ink-3);margin-right:8px}
+.tags button:hover{color:var(--accent)}
+.empty{color:var(--ink-3);text-align:center;padding:34px 10px}
+.edit textarea{min-height:90px;margin-top:8px}
+@media (max-width:620px){ .row{grid-template-columns:1fr} .bar{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Second Brain</h1><div id="where">Loading…</div></div>
+    <a class="btn" href="/field">Open the Field</a>
+  </header>
+
+  <section class="card" id="composer" aria-label="New entry">
+    <textarea id="text" aria-label="What do you want to keep" placeholder="Dump anything here: a note, an idea, a thought, a to-do. Paste a screenshot with Ctrl+V, or drop files. It gets sorted for you." autofocus></textarea>
+    <div id="atts"></div>
+    <details id="mine"><summary>Sort it myself</summary>
+      <div class="seg" id="types" role="group" aria-label="What is it"></div>
+      <div class="row">
+        <input id="project" list="projects" placeholder="Project" aria-label="Project" autocomplete="off"><datalist id="projects"></datalist>
+        <select id="area" aria-label="Area of life"></select>
+        <input id="tags" placeholder="Tags, separated by commas" aria-label="Tags" autocomplete="off">
+      </div>
+    </details>
+    <div id="warn" hidden></div>
+    <div class="foot">
+      <span><button class="btn" id="pick" type="button">Add file</button><input type="file" id="fileIn" multiple hidden> <span class="hint" id="msg" role="status"></span></span>
+      <span><span class="hint"><kbd>Ctrl</kbd> <kbd>Enter</kbd></span> &nbsp;<button class="btn pri" id="save" type="button">Save</button></span>
+    </div>
+  </section>
+
+  <div class="bar"><input id="q" type="search" placeholder="Search your record" aria-label="Search your record"><select id="fType" aria-label="Show"></select></div>
+  <div id="feed" aria-live="polite"></div>
+</main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s), el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; };
+const LABEL = {note:"Note", idea:"Idea", thought:"Thought", todo:"To do", question:"Question", decision:"Decision"};
+let entries = [], areas = [], type = "", atts = [], busy = false;
+const mem = { get(k, d){ try{ return localStorage.getItem("2b-"+k) || d; }catch(e){ return d; } }, set(k, v){ try{ localStorage.setItem("2b-"+k, v); }catch(e){} } };
+
+async function api(method, url, body){ const r = await fetch(url, {method, headers:{"X-2B":"1", "Content-Type":"application/json"}, body:body ? JSON.stringify(body) : undefined}); let j = {}; try{ j = await r.json(); }catch(e){} if(!r.ok) throw new Error(j.error || "That did not work. Try again."); return j; }
+const say = (t, bad) => { const m = $("#msg"); m.textContent = t || ""; m.classList.toggle("bad", !!bad); };
+
+/* ------------------------------------------------ composer */
+function drawTypes(){ const s = $("#types"); s.textContent = ""; for(const k of ["", ...Object.keys(LABEL)]){ const b = el("button", "", k ? LABEL[k] : "Automatic"); b.type = "button"; b.setAttribute("aria-pressed", k === type); b.onclick = () => { type = k; drawTypes(); }; s.append(b); } }
+function drawAtts(){ const box = $("#atts"); box.textContent = ""; atts.forEach((a, i) => { const d = el("div", "att"); if(a.url){ const im = el("img"); im.src = a.url; im.alt = a.name; d.append(im); } else d.append(el("span", "", a.name));
+  const x = el("button", "", "×"); x.type = "button"; x.setAttribute("aria-label", "Remove "+a.name); x.onclick = () => { if(a.url) URL.revokeObjectURL(a.url); atts.splice(i, 1); drawAtts(); }; d.append(x); box.append(d); }); }
+const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds()); };
+function addFiles(list, pasted){ for(const f of list){ if(atts.length >= 20){ say("An entry holds up to 20 files.", true); break; } if(f.size > 25*1024*1024){ say(f.name+" is larger than 25 MB and was not added.", true); continue; }
+    const img = /^image\/(png|jpeg|gif|webp)$/.test(f.type), name = pasted && img ? "screenshot-"+stamp()+"."+f.type.split("/")[1].replace("jpeg", "jpg") : f.name || "file";
+    atts.push({file:f, name, mime:f.type || "", url:img ? URL.createObjectURL(f) : null}); } drawAtts(); }
+const b64 = file => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1] || ""); r.onerror = () => no(new Error("Could not read "+file.name+".")); r.readAsDataURL(file); });
+const SECRET = [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\bsk-[A-Za-z0-9_-]{20,}/, /\bgh[pousr]_[A-Za-z0-9]{30,}/, /\bAKIA[0-9A-Z]{16}\b/, /\b(password|passwort|lozinka|passwd|pwd|api[ _-]?key|secret)\b\s*[:=]\s*\S{6,}/i];
+const tagList = s => s.split(/[,\n]/).map(t => t.trim()).filter(Boolean);
+
+async function save(force){ if(busy) return; const text = $("#text").value;
+  if(!text.trim() && !atts.length){ say("Write something or add a file first.", true); $("#text").focus(); return; }
+  if(!force && SECRET.some(r => r.test(text))){ const w = $("#warn"); w.textContent = "This looks like it contains a password or a key. This record is searchable and can be shown on screen, so a password manager is a safer place for it."; w.append(el("br"));
+    const a = el("button", "btn", "Save anyway"), b = el("button", "btn", "Go back"); a.type = b.type = "button"; a.onclick = () => { w.hidden = true; save(true); }; b.onclick = () => { w.hidden = true; $("#text").focus(); }; w.append(a, b); w.hidden = false; a.focus(); return; }
+  busy = true; $("#save").disabled = true; say("Saving…");
+  try{ const files = []; for(const a of atts) files.push({name:a.name, mime:a.mime, data:await b64(a.file)});
+    const mine = $("#mine").open, r = await api("POST", "/api/entries", {text, files, type:mine && type ? type : undefined, project:mine ? $("#project").value : "", area:mine && $("#area").value ? $("#area").value : undefined, tags:mine ? tagList($("#tags").value) : []});
+    entries.unshift(r.entry);
+    for(const a of atts) if(a.url) URL.revokeObjectURL(a.url); atts = []; drawAtts(); $("#text").value = ""; $("#tags").value = ""; $("#project").value = ""; $("#area").value = ""; type = ""; drawTypes(); $("#mine").open = false; say("Saved. Sorted as "+(LABEL[r.entry.type] || r.entry.type)+(r.entry.project ? " · "+r.entry.project : "")+(r.entry.area !== "Unsorted" ? " · "+r.entry.area : " · not sorted into an area yet")+"."); render(); }
+  catch(e){ say(e.message, true); }
+  busy = false; $("#save").disabled = false; $("#text").focus(); }
+
+/* ------------------------------------------------ feed */
+const dayKey = ts => { const d = new Date(ts); return d.getFullYear()+"-"+d.getMonth()+"-"+d.getDate(); };
+function dayName(ts){ const d = new Date(ts), t = new Date(), y = new Date(Date.now()-864e5); if(dayKey(d) === dayKey(t)) return "Today"; if(dayKey(d) === dayKey(y)) return "Yesterday"; return d.toLocaleDateString(undefined, {weekday:"long", day:"numeric", month:"long", year:d.getFullYear() === t.getFullYear() ? undefined : "numeric"}); }
+const timeOf = ts => new Date(ts).toLocaleTimeString(undefined, {hour:"2-digit", minute:"2-digit"});
+function linkify(node, text){ let last = 0; for(const m of text.matchAll(/https?:\/\/[^\s<>"')\]]+/g)){ node.append(text.slice(last, m.index)); const a = el("a", "", m[0]); a.href = m[0]; a.target = "_blank"; a.rel = "noopener noreferrer"; node.append(a); last = m.index+m[0].length; } node.append(text.slice(last)); }
+const kb = n => n < 1024*1024 ? Math.max(1, Math.round(n/1024))+" KB" : (n/1048576).toFixed(1)+" MB";
+
+function card(e){ const c = el("article", "entry"); c.dataset.id = e.id;
+  const m = el("div", "meta"); m.append(el("span", "pill "+e.type, LABEL[e.type] || e.type)); if(e.project) m.append(el("span", "", e.project)); if(e.area && e.area !== "Unsorted") m.append(el("span", "", e.area)); m.append(el("span", "", timeOf(e.ts)+(e.edited ? " · edited" : ""))); if(e.auto && e.auto.length){ const a = el("span", "auto", "sorted for you"); a.title = "Sorted automatically. Use Edit to correct it; the sorter learns from your corrections."; m.append(a); } m.append(el("span", "sp"));
+  const ed = el("button", "", "Edit"), del = el("button", "", "Delete"); ed.type = del.type = "button"; ed.onclick = () => edit(c, e);
+  del.onclick = async () => { if(!del.classList.contains("sure")){ del.classList.add("sure"); del.textContent = "Delete for good?"; setTimeout(() => { del.classList.remove("sure"); del.textContent = "Delete"; }, 4000); return; }
+    try{ await api("DELETE", "/api/entries/"+e.id); entries = entries.filter(x => x.id !== e.id); render(); say("Deleted."); }catch(x){ say(x.message, true); } };
+  m.append(ed, del); c.append(m);
+  if(e.text){ const t = el("div", "text"); linkify(t, e.text); c.append(t); if(e.text.length > 700 || e.text.split("\n").length > 9){ t.classList.add("clamp"); const more = el("button", "more", "Show all"); more.type = "button"; more.onclick = () => { const on = t.classList.toggle("clamp"); more.textContent = on ? "Show all" : "Show less"; }; c.append(more); } }
+  const imgs = el("div", "imgs"); e.files.forEach((f, i) => { const url = "/files/"+e.id+"/"+i; if(/^image\/(png|jpeg|gif|webp)$/.test(f.mime)){ const a = el("a"), im = el("img"); a.href = url; a.target = "_blank"; a.rel = "noopener"; im.src = url; im.alt = f.name; im.loading = "lazy"; a.append(im); imgs.append(a); } else { const a = el("a", "file", f.name+" · "+kb(f.bytes)); a.href = url; c.append(a); } });
+  if(imgs.children.length) c.append(imgs);
+  if(e.tags.length){ const t = el("div", "tags"); for(const g of e.tags){ const b = el("button", "", "#"+g); b.type = "button"; b.onclick = () => { $("#q").value = "#"+g; render(); }; t.append(b); } c.append(t); }
+  return c; }
+
+function edit(c, e){ const f = el("div", "edit"), ta = el("textarea"), row = el("div", "row"), p = el("input"), a = el("select"), t = el("input"), ft = el("div", "foot"), tp = el("select"), ok = el("button", "btn pri", "Save changes"), no = el("button", "btn", "Cancel"), right = el("span");
+  ta.value = e.text; ta.setAttribute("aria-label", "Text"); p.value = e.project; p.placeholder = "Project"; p.setAttribute("list", "projects"); p.setAttribute("aria-label", "Project"); t.value = e.tags.join(", "); t.placeholder = "Tags"; t.setAttribute("aria-label", "Tags"); a.setAttribute("aria-label", "Area of life"); tp.setAttribute("aria-label", "What is it");
+  for(const x of areas) a.append(new Option(x, x, false, x === e.area)); for(const k in LABEL) tp.append(new Option(LABEL[k], k, false, k === e.type)); tp.style.cssText = "border:0;border-radius:10px;background:var(--bg3);padding:9px 11px;font-size:14.5px";
+  ok.type = no.type = "button"; no.onclick = render;
+  ok.onclick = async () => { try{ const r = await api("PATCH", "/api/entries/"+e.id, {type:tp.value, text:ta.value, project:p.value, area:a.value, tags:tagList(t.value)}); if(r.entries) entries = r.entries; else entries[entries.findIndex(x => x.id === e.id)] = r.entry; render(); say(r.resorted ? "Saved. "+r.resorted+(r.resorted === 1 ? " other entry was" : " other entries were")+" re-sorted with what that taught." : "Saved."); }catch(x){ say(x.message, true); } };
+  row.append(p, a, t); right.append(no, " ", ok); ft.append(tp, right); f.append(ta, row, ft);
+  for(const n of [...c.querySelectorAll(".text,.more,.tags")]) n.remove(); c.querySelector(".meta").after(f); ta.focus(); }
+
+function render(){ const q = $("#q").value.trim().toLowerCase(), ft = $("#fType").value, words = q.split(/\s+/).filter(Boolean), feed = $("#feed"); feed.textContent = "";
+  const hay = e => (e.text+" "+e.project+" "+e.area+" "+e.tags.map(t => "#"+t).join(" ")+" "+e.files.map(f => f.name).join(" ")+" "+(LABEL[e.type] || "")).toLowerCase();
+  const list = entries.filter(e => (!ft || (ft === "files" ? e.files.length : e.type === ft)) && (!words.length || (h => words.every(w => h.includes(w)))(hay(e))));
+  $("#where").textContent = entries.length+(entries.length === 1 ? " entry" : " entries")+" · saved in "+recordDir;
+  const names = [...new Set(entries.map(e => e.project).filter(Boolean))].sort((a, b) => a.localeCompare(b)), dl = $("#projects"); dl.textContent = ""; for(const n of names) dl.append(new Option(n, n));
+  if(!list.length){ feed.append(el("p", "empty", entries.length ? "Nothing matches that search." : "Nothing here yet. Your first note goes in the box above.")); return; }
+  let last = ""; for(const e of list.slice(0, 400)){ const k = dayKey(e.ts); if(k !== last){ feed.append(el("h2", "", dayName(e.ts))); last = k; } feed.append(card(e)); }
+  if(list.length > 400) feed.append(el("p", "empty", "Showing the newest 400 of "+list.length+". Search to narrow it down.")); }
+
+const inEdit = t => t instanceof Element && !!t.closest(".edit");
+/* ------------------------------------------------ start */
+let recordDir = "";
+$("#save").onclick = () => save(false); $("#pick").onclick = () => $("#fileIn").click(); $("#fileIn").onchange = e => { addFiles(e.target.files, false); e.target.value = ""; };
+$("#q").oninput = render; $("#fType").onchange = render;
+document.addEventListener("keydown", e => { if((e.ctrlKey || e.metaKey) && e.key === "Enter" && !inEdit(e.target)){ e.preventDefault(); save(false); } });
+document.addEventListener("paste", e => { const fs = [...(e.clipboardData ? e.clipboardData.files : [])]; if(fs.length && !inEdit(e.target)){ e.preventDefault(); addFiles(fs, true); say(fs.length === 1 ? "Screenshot attached." : fs.length+" files attached."); } });
+const comp = $("#composer"); ["dragenter", "dragover"].forEach(n => document.addEventListener(n, e => { if(e.dataTransfer && [...e.dataTransfer.types].includes("Files")){ e.preventDefault(); comp.classList.add("drag"); } }));
+["dragleave", "drop"].forEach(n => document.addEventListener(n, e => { if(n === "drop" && e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files, false); } if(n === "drop" || e.relatedTarget === null) comp.classList.remove("drag"); }));
+(async () => { drawTypes(); const f = $("#fType"); f.append(new Option("Everything", "")); for(const k in LABEL) f.append(new Option(LABEL[k]+"s", k)); f.append(new Option("With files", "files"));
+  try{ const r = await api("GET", "/api/entries"); entries = r.entries; areas = r.areas; recordDir = r.dir; $("#area").append(new Option("Area: automatic", "")); for(const a of areas) $("#area").append(new Option(a, a)); render(); }
+  catch(e){ $("#where").textContent = "Could not reach the record. Is the Second Brain window still open?"; } })();
+</script>
+</body>
+</html>

@@ -7,6 +7,23 @@ outer halo.
 
 ![Body shape with the scan running](screenshots/os-28-body-scan.png)
 
+## Use it: the local app
+
+`app/` is the working Second Brain. It runs on your own computer, needs only Node.js 18 or newer, and sends nothing anywhere.
+
+```
+node app/server.js --open        (on Windows: double-click start.cmd)
+```
+
+- **Dump**: one box at `http://localhost:4317`. Type anything, paste a screenshot with Ctrl+V, or drop files, then Ctrl+Enter. No fields to fill in.
+- **Sorted for you**: `app/sort.js` decides what each entry is (note, idea, thought, to-do, question, decision), its area of life, its project and its tags. It uses rules and word lists, and learns projects and areas from every entry you sort or correct yourself. After a correction, entries that were sorted automatically are sorted again. No model is involved, so a screenshot with no text stays unsorted until you add a few words.
+- **Find**: search and a feed by day, with edit and delete. Delete removes the entry's lines and files for good and leaves a dated gap.
+- **Field**: `http://localhost:4317/field` is the particle view of your own record, one speck per entry, with every shape, layout and control of the mockup. Entries that share a tag are linked.
+- **Where it lives**: a `2ndbrain-record` folder next to this repository (change it with `--dir`), never inside it, so it cannot be pushed by accident. `log/YYYY-MM.jsonl` is an append-only list of events; `files/` holds attachments.
+- **Private by construction**: the server listens on this computer only, refuses requests addressed to any other host name, and refuses writes that do not come from its own pages.
+
+`app/field/` holds the source of the Field; `node app/build-demo.js` rebuilds the example-data demo below from it.
+
 ## Dashboard mockup
 
 `second-brain-os.html` is a clickable mockup of the whole system on generated example data (80,000 items). Open it in a browser; the Field needs WebGL2.

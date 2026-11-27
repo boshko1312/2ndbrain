@@ -1,0 +1,5 @@
+# Private data never belongs in this repository.
+record/
+2ndbrain-record/
+node_modules/
+*.log
