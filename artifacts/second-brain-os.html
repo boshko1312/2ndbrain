@@ -469,10 +469,10 @@ const orderTm = [];                                       // item dates in order
 const UNS_TOPICS = ["untitled chat","quick question","pasted screenshot","random idea","link to read","voice memo","scratch note","draft"];
 const RE = [];                                            // the real entries in the order the engine uses: grouped by project, unfiled ones last
 if(REAL){ const tmOf = ts => { const d = new Date(ts); return clamp((d.getFullYear()-2021)*12+d.getMonth()+(d.getDate()-1+(d.getHours()*60+d.getMinutes())/1440)/DPM, 0, NOW_TM); }, by = new Map();
-  for(const e of REAL.entries){ e.tm = tmOf(e.ts); e.pi = -1; const first = (e.text || "").split("\n").map(x => x.trim()).find(Boolean) || (e.files[0] ? e.files[0].name : "Untitled"); e.title = first.length > 72 ? first.slice(0, 71)+"…" : first;
+  for(const e of REAL.entries){ e.tm = tmOf(e.ts); e.pi = -1; const first = (e.text || "").split("\n").map(x => x.trim()).find(Boolean) || e.summary || (e.files[0] ? e.files[0].name : "Untitled"); e.title = first.length > 72 ? first.slice(0, 71)+"…" : first;
     const k = (e.project || "").trim(); if(!by.has(k)) by.set(k, []); by.get(k).push(e); }
   for(const nm of [...by.keys()].filter(Boolean).sort((a, b) => by.get(b).length-by.get(a).length)){ const es = by.get(nm), cnt = new Map(); let s0 = 1e9, last = 0, open = 0;
-    for(const e of es){ cnt.set(e.area, (cnt.get(e.area) || 0)+1); s0 = Math.min(s0, e.tm); last = Math.max(last, e.tm); if((e.type === "todo" || e.type === "question") && NOW_TM-e.tm < 1) open++; e.pi = PROJ.length; }
+    for(const e of es){ cnt.set(e.area, (cnt.get(e.area) || 0)+1); s0 = Math.min(s0, e.tm); last = Math.max(last, e.tm); if((e.type === "todo" || e.type === "question") && !e.done && NOW_TM-e.tm < 1) open++; e.pi = PROJ.length; }
     const area = AREAS.findIndex(a => a[0] === [...cnt].sort((a, b) => b[1]-a[1])[0][0]);      // a project is waiting on you while it holds a recent to-do or question, running if touched in the last two weeks, otherwise stalled
     PROJ.push({name:nm, area:area < 0 ? 7 : area, status:open ? 0 : NOW_TM-last < 0.5 ? 1 : 2, s:Math.floor(s0), e:Math.floor(last), w:1, mix:[0,0,0,0,1,0], topics:[nm], blurb:es.length+(es.length === 1 ? " entry." : " entries."), next:"", n:es.length, start:RE.length}); RE.push(...es); }
   RE.push(...(by.get("") || [])); }
@@ -516,7 +516,7 @@ function suggestOf(i){ let out = sugCache.get(i); if(out) return out; out = []; 
     for(let k=0;k<14;k++){ const u = Q.start+(hash(i*17+k*59+q) >>> 1) % Q.n, d = Math.abs(iTm[u]-iTm[i]); if(d < bd && RANK[u] < S.count){ bd = d; best = u; } }
     if(best >= 0 && bd < 2.5 && best !== i && !ls.includes(best) && !out.includes(best)) out.push(best); }
   if(sugCache.size > 600) sugCache.clear(); sugCache.set(i, out); return out; }
-function excerpt(i){ if(REAL){ const e = RE[i], x = e.text.length > 600 ? e.text.slice(0, 600)+"…" : e.text; return x || e.files.map(f => f.name).join(", "); } const p = iProj[i], t = (p < 0 ? UNS_TOPICS : PROJ[p].topics)[hash(i*7919+13) % (p < 0 ? UNS_TOPICS : PROJ[p].topics).length], n = 6+hash(i) % 40;
+function excerpt(i){ if(REAL){ const e = RE[i], x = e.text.length > 600 ? e.text.slice(0, 600)+"…" : e.text; return [x, e.summary].filter(Boolean).join(" ") || e.files.map(f => f.name).join(", "); } const p = iProj[i], t = (p < 0 ? UNS_TOPICS : PROJ[p].topics)[hash(i*7919+13) % (p < 0 ? UNS_TOPICS : PROJ[p].topics).length], n = 6+hash(i) % 40;
   return ["You asked about "+t+". The assistant proposed an approach, you pushed back on one part, and the thread ended with a plan. "+n+" messages.",
     "You settled "+t+" after comparing the options. The reasoning stays attached to the conversation it came from.",
     "Still open: "+t+". Nothing later in the record answers it yet.",

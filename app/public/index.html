@@ -73,6 +73,27 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
 .tags{margin-top:8px;font-size:12.5px;color:var(--ink-3)}
 .tags button{color:var(--ink-3);margin-right:8px}
 .tags button:hover{color:var(--accent)}
+#phone,#sorting{margin-top:12px}
+#sorting p{margin:6px 0;color:var(--ink-2);font-size:14.5px}
+#sorting .btn{margin:6px 8px 0 0}
+.sum{margin-top:7px;color:var(--ink-2);font-size:14px;font-style:italic}
+#phone h3,#sorting h3,#now h3{font-size:15px;margin:0 0 8px}
+#phone ol{margin:6px 0 10px;padding-left:20px;color:var(--ink-2);font-size:14.5px}
+#phone li{margin:3px 0}
+#phone input{width:100%;border:0;border-radius:10px;background:var(--bg3);padding:9px 11px;font-size:14.5px;margin-bottom:8px}
+#phone .code{font:700 26px ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--accent)}
+#phone p{margin:6px 0;color:var(--ink-2);font-size:14.5px}
+#now{margin-top:22px}
+#now .open{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);border-radius:12px;padding:9px 12px;margin-bottom:6px}
+#now .open button{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink-3);margin-top:1px}
+#now .open button:hover{border-color:var(--accent);background:rgba(0,251,197,.2)}
+#now .open div{min-width:0;overflow-wrap:anywhere}
+#now .open small{display:block;color:var(--ink-3);font-size:12.5px}
+#now .projs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#now .projs button{background:var(--bg2);border-radius:999px;padding:5px 12px;font-size:13.5px;color:var(--ink-2)}
+#now .projs button:hover{color:var(--ink)}
+#now .projs small{color:var(--ink-3)}
+.entry.done .text{color:var(--ink-3);text-decoration:line-through}
 .empty{color:var(--ink-3);text-align:center;padding:34px 10px}
 .edit textarea{min-height:90px;margin-top:8px}
 @media (max-width:620px){ .row{grid-template-columns:1fr} .bar{grid-template-columns:1fr} }
@@ -82,7 +103,7 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
 <main>
   <header>
     <div><h1>Second Brain</h1><div id="where">Loading…</div></div>
-    <a class="btn" href="/field">Open the Field</a>
+    <span><button class="btn" id="sortBtn" type="button">Sorting</button> <button class="btn" id="phoneBtn" type="button">Phone</button> <a class="btn" href="/field">Open the Field</a></span>
   </header>
 
   <section class="card" id="composer" aria-label="New entry">
@@ -103,6 +124,15 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
     </div>
   </section>
 
+  <section class="card" id="phone" hidden aria-label="Phone">
+    <h3>Dump from your phone with Telegram</h3>
+    <div id="phoneBody"></div>
+  </section>
+  <section class="card" id="sorting" hidden aria-label="Sorting">
+    <h3>Sorting</h3>
+    <div id="sortBody"></div>
+  </section>
+  <section id="now" hidden aria-label="Open right now"></section>
   <div class="bar"><input id="q" type="search" placeholder="Search your record" aria-label="Search your record"><select id="fType" aria-label="Show"></select></div>
   <div id="feed" aria-live="polite"></div>
 </main>
@@ -147,13 +177,14 @@ const timeOf = ts => new Date(ts).toLocaleTimeString(undefined, {hour:"2-digit",
 function linkify(node, text){ let last = 0; for(const m of text.matchAll(/https?:\/\/[^\s<>"')\]]+/g)){ node.append(text.slice(last, m.index)); const a = el("a", "", m[0]); a.href = m[0]; a.target = "_blank"; a.rel = "noopener noreferrer"; node.append(a); last = m.index+m[0].length; } node.append(text.slice(last)); }
 const kb = n => n < 1024*1024 ? Math.max(1, Math.round(n/1024))+" KB" : (n/1048576).toFixed(1)+" MB";
 
-function card(e){ const c = el("article", "entry"); c.dataset.id = e.id;
-  const m = el("div", "meta"); m.append(el("span", "pill "+e.type, LABEL[e.type] || e.type)); if(e.project) m.append(el("span", "", e.project)); if(e.area && e.area !== "Unsorted") m.append(el("span", "", e.area)); m.append(el("span", "", timeOf(e.ts)+(e.edited ? " · edited" : ""))); if(e.auto && e.auto.length){ const a = el("span", "auto", "sorted for you"); a.title = "Sorted automatically. Use Edit to correct it; the sorter learns from your corrections."; m.append(a); } m.append(el("span", "sp"));
+function card(e){ const c = el("article", "entry"+(e.done ? " done" : "")); c.dataset.id = e.id;
+  const m = el("div", "meta"); m.append(el("span", "pill "+e.type, LABEL[e.type] || e.type)); if(e.project) m.append(el("span", "", e.project)); if(e.area && e.area !== "Unsorted") m.append(el("span", "", e.area)); m.append(el("span", "", timeOf(e.ts)+(e.edited ? " · edited" : ""))); if(e.via === "telegram") m.append(el("span", "", "from phone")); if(e.done) m.append(el("span", "", "done")); if(e.auto && e.auto.length){ const a = el("span", "auto", e.sortedBy === "claude" ? "sorted by Claude" : "sorted for you"); a.title = "Sorted automatically. Use Edit to correct it; the sorter learns from your corrections."; m.append(a); } m.append(el("span", "sp"));
   const ed = el("button", "", "Edit"), del = el("button", "", "Delete"); ed.type = del.type = "button"; ed.onclick = () => edit(c, e);
   del.onclick = async () => { if(!del.classList.contains("sure")){ del.classList.add("sure"); del.textContent = "Delete for good?"; setTimeout(() => { del.classList.remove("sure"); del.textContent = "Delete"; }, 4000); return; }
     try{ await api("DELETE", "/api/entries/"+e.id); entries = entries.filter(x => x.id !== e.id); render(); say("Deleted."); }catch(x){ say(x.message, true); } };
   m.append(ed, del); c.append(m);
   if(e.text){ const t = el("div", "text"); linkify(t, e.text); c.append(t); if(e.text.length > 700 || e.text.split("\n").length > 9){ t.classList.add("clamp"); const more = el("button", "more", "Show all"); more.type = "button"; more.onclick = () => { const on = t.classList.toggle("clamp"); more.textContent = on ? "Show all" : "Show less"; }; c.append(more); } }
+  if(e.summary) c.append(el("div", "sum", e.summary));
   const imgs = el("div", "imgs"); e.files.forEach((f, i) => { const url = "/files/"+e.id+"/"+i; if(/^image\/(png|jpeg|gif|webp)$/.test(f.mime)){ const a = el("a"), im = el("img"); a.href = url; a.target = "_blank"; a.rel = "noopener"; im.src = url; im.alt = f.name; im.loading = "lazy"; a.append(im); imgs.append(a); } else { const a = el("a", "file", f.name+" · "+kb(f.bytes)); a.href = url; c.append(a); } });
   if(imgs.children.length) c.append(imgs);
   if(e.tags.length){ const t = el("div", "tags"); for(const g of e.tags){ const b = el("button", "", "#"+g); b.type = "button"; b.onclick = () => { $("#q").value = "#"+g; render(); }; t.append(b); } c.append(t); }
@@ -167,8 +198,44 @@ function edit(c, e){ const f = el("div", "edit"), ta = el("textarea"), row = el(
   row.append(p, a, t); right.append(no, " ", ok); ft.append(tp, right); f.append(ta, row, ft);
   for(const n of [...c.querySelectorAll(".text,.more,.tags")]) n.remove(); c.querySelector(".meta").after(f); ta.focus(); }
 
-function render(){ const q = $("#q").value.trim().toLowerCase(), ft = $("#fType").value, words = q.split(/\s+/).filter(Boolean), feed = $("#feed"); feed.textContent = "";
-  const hay = e => (e.text+" "+e.project+" "+e.area+" "+e.tags.map(t => "#"+t).join(" ")+" "+e.files.map(f => f.name).join(" ")+" "+(LABEL[e.type] || "")).toLowerCase();
+const ago = ts => { const d = (Date.now()-new Date(ts))/864e5; return d < 1 ? "today" : d < 2 ? "yesterday" : d < 14 ? Math.round(d)+" days ago" : d < 60 ? Math.round(d/7)+" weeks ago" : Math.round(d/30.4)+" months ago"; };
+function drawNow(){ const box = $("#now"), open = entries.filter(e => (e.type === "todo" || e.type === "question") && !e.done), by = new Map(); box.textContent = "";      // what is open, and which projects are alive
+  for(const e of entries) if(e.project){ const p = by.get(e.project) || {n:0, last:e.ts}; p.n++; if(e.ts > p.last) p.last = e.ts; by.set(e.project, p); }
+  box.hidden = !open.length && !by.size; if(box.hidden) return;
+  if(open.length){ box.append(el("h3", "", "Open · "+open.length)); for(const e of open.slice(0, 8)){ const r = el("div", "open"), b = el("button"), d = el("div"); b.type = "button"; b.setAttribute("aria-label", "Mark done: "+e.text.slice(0, 60)); b.title = "Mark done";
+      b.onclick = async () => { try{ const x = await api("PATCH", "/api/entries/"+e.id, {done:true}); entries[entries.findIndex(y => y.id === e.id)] = x.entry; render(); }catch(x){ say(x.message, true); } };
+      d.append(e.text.split("\n")[0].slice(0, 160) || "(file)", el("small", "", (LABEL[e.type] || "")+(e.project ? " · "+e.project : "")+" · "+ago(e.ts))); r.append(b, d); box.append(r); }
+    if(open.length > 8) box.append(el("p", "hint", "and "+(open.length-8)+" more. Choose To dos or Questions in the list below to see them all.")); }
+  if(by.size){ const ps = el("div", "projs"); for(const [name, p] of [...by].sort((a, b) => a[1].last < b[1].last ? 1 : -1)){ const b = el("button"); b.type = "button"; b.append(name+" ", el("small", "", p.n+" · "+ago(p.last))); b.onclick = () => { $("#q").value = name; render(); $("#q").scrollIntoView({block:"start", behavior:"smooth"}); }; ps.append(b); } box.append(ps); } }
+
+/* ------------------------------------------------ sorting */
+let sortTimer = 0;
+async function drawSort(info){ const b = $("#sortBody"); clearTimeout(sortTimer); if(!info){ try{ info = (await api("GET", "/api/settings")).claude; }catch(e){ return; } } b.textContent = "";
+  const btn = (t, body, cls) => { const x = el("button", "btn"+(cls || ""), t); x.type = "button"; x.onclick = async () => { x.disabled = true; try{ drawSort((await api("POST", "/api/settings/claude", body)).claude); }catch(e){ say(e.message, true); } }; return x; };
+  $("#sortBtn").textContent = info.on ? "Sorting ✓" : "Sorting";
+  if(!info.on){ b.append(el("p", "", "Right now entries are sorted by rules on this computer. Nothing leaves it, but short notes and screenshots often stay unsorted."),
+      el("p", "", "Sort with Claude instead: every new entry, screenshots included, is read by Claude and sorted properly. It runs through the Claude Code program on this computer, so it uses your Claude subscription, not an API key."),
+      el("p", "hint", "With this on, the text and images of each entry are sent to Anthropic, and each entry counts toward your subscription's usage. Claude Code must be installed and signed in on this computer."), btn("Sort with Claude", {on:true}, " pri")); return; }
+  b.append(el("p", "", "Sorting with Claude is on (model: "+info.model+"). "+(info.waiting ? info.waiting+" waiting to be sorted." : "Nothing waiting.")+" "+info.sorted+" sorted since the app started."));
+  if(info.error) b.append(el("p", "", (info.paused ? "Paused after three failures. " : "Last problem: ")+info.error));
+  if(info.paused) b.append(btn("Try again", {all:true}, " pri")); else if(info.unsorted > info.waiting) b.append(btn("Sort the "+(info.unsorted-info.waiting)+" older entries too", {all:true}));
+  b.append(btn("Turn off", {on:false})); if(!$("#sorting").hidden) sortTimer = setTimeout(() => drawSort(), 4000); }
+
+/* ------------------------------------------------ phone */
+let phoneTimer = 0;
+async function drawPhone(info){ const b = $("#phoneBody"); b.textContent = ""; clearTimeout(phoneTimer);
+  if(!info){ try{ info = (await api("GET", "/api/settings")).telegram; }catch(e){ b.append(el("p", "", "Could not load the phone settings.")); return; } }
+  $("#phoneBtn").textContent = info.paired ? "Phone ✓" : "Phone";
+  const off = () => { const x = el("button", "btn", "Disconnect"); x.type = "button"; x.onclick = async () => { try{ drawPhone((await api("DELETE", "/api/settings/telegram")).telegram); }catch(e){ say(e.message, true); } }; return x; };
+  if(!info.configured){ const ol = el("ol"); for(const t of ["In Telegram, open a chat with @BotFather and send /newbot. Give the bot any name.", "BotFather replies with a token: a long code like 123456:ABC… Copy it.", "Paste it below. It is stored on this computer only, next to your record."]) ol.append(el("li", "", t));
+    const i = el("input"), go = el("button", "btn pri", "Connect"), err = el("p"); i.type = "password"; i.placeholder = "Bot token from @BotFather"; i.setAttribute("aria-label", "Bot token"); i.autocomplete = "off"; go.type = "button";
+    go.onclick = async () => { go.disabled = true; err.textContent = "Checking with Telegram…"; try{ drawPhone((await api("POST", "/api/settings/telegram", {token:i.value})).telegram); }catch(e){ err.textContent = e.message; go.disabled = false; } };
+    b.append(ol, i, go, err, el("p", "hint", "Messages you send to the bot travel through Telegram's servers to this computer. Everything else stays local.")); return; }
+  if(!info.paired){ b.append(el("p", "", "Almost there. Open your bot"+(info.bot ? " (@"+info.bot+")" : "")+" in Telegram and send it this code:"), el("p", "code", info.pairCode), el("p", "hint", "Status: "+info.status+". Only the chat that sends this code will be listened to."), off()); phoneTimer = setTimeout(() => drawPhone(), 3000); return; }
+  b.append(el("p", "", "Connected"+(info.bot ? " to @"+info.bot : "")+". Send the bot text, photos, files or voice notes and they land here, sorted. Send screenshots as a file to keep full quality."), el("p", "hint", "Status: "+info.status+". Messages sent while this computer is off arrive when it starts, for up to a day."), off()); }
+
+function render(){ drawNow(); const q = $("#q").value.trim().toLowerCase(), ft = $("#fType").value, words = q.split(/\s+/).filter(Boolean), feed = $("#feed"); feed.textContent = "";
+  const hay = e => (e.text+" "+(e.summary || "")+" "+e.project+" "+e.area+" "+e.tags.map(t => "#"+t).join(" ")+" "+e.files.map(f => f.name).join(" ")+" "+(LABEL[e.type] || "")).toLowerCase();
   const list = entries.filter(e => (!ft || (ft === "files" ? e.files.length : e.type === ft)) && (!words.length || (h => words.every(w => h.includes(w)))(hay(e))));
   $("#where").textContent = entries.length+(entries.length === 1 ? " entry" : " entries")+" · saved in "+recordDir;
   const names = [...new Set(entries.map(e => e.project).filter(Boolean))].sort((a, b) => a.localeCompare(b)), dl = $("#projects"); dl.textContent = ""; for(const n of names) dl.append(new Option(n, n));
@@ -178,15 +245,18 @@ function render(){ const q = $("#q").value.trim().toLowerCase(), ft = $("#fType"
 
 const inEdit = t => t instanceof Element && !!t.closest(".edit");
 /* ------------------------------------------------ start */
-let recordDir = "";
+let recordDir = "", rev = -1;
 $("#save").onclick = () => save(false); $("#pick").onclick = () => $("#fileIn").click(); $("#fileIn").onchange = e => { addFiles(e.target.files, false); e.target.value = ""; };
 $("#q").oninput = render; $("#fType").onchange = render;
+$("#phoneBtn").onclick = () => { const c = $("#phone"); c.hidden = !c.hidden; if(!c.hidden) drawPhone(); };
+$("#sortBtn").onclick = () => { const c = $("#sorting"); c.hidden = !c.hidden; if(!c.hidden) drawSort(); else clearTimeout(sortTimer); };
+setInterval(async () => { if(document.hidden || busy || document.querySelector(".edit")) return; try{ const c = (await api("GET", "/api/count")).rev; if(c !== rev){ const r = await api("GET", "/api/entries"); entries = r.entries; rev = r.rev; render(); } }catch(e){} }, 4000);      // entries that arrive from the phone show up by themselves
 document.addEventListener("keydown", e => { if((e.ctrlKey || e.metaKey) && e.key === "Enter" && !inEdit(e.target)){ e.preventDefault(); save(false); } });
 document.addEventListener("paste", e => { const fs = [...(e.clipboardData ? e.clipboardData.files : [])]; if(fs.length && !inEdit(e.target)){ e.preventDefault(); addFiles(fs, true); say(fs.length === 1 ? "Screenshot attached." : fs.length+" files attached."); } });
 const comp = $("#composer"); ["dragenter", "dragover"].forEach(n => document.addEventListener(n, e => { if(e.dataTransfer && [...e.dataTransfer.types].includes("Files")){ e.preventDefault(); comp.classList.add("drag"); } }));
 ["dragleave", "drop"].forEach(n => document.addEventListener(n, e => { if(n === "drop" && e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files, false); } if(n === "drop" || e.relatedTarget === null) comp.classList.remove("drag"); }));
 (async () => { drawTypes(); const f = $("#fType"); f.append(new Option("Everything", "")); for(const k in LABEL) f.append(new Option(LABEL[k]+"s", k)); f.append(new Option("With files", "files"));
-  try{ const r = await api("GET", "/api/entries"); entries = r.entries; areas = r.areas; recordDir = r.dir; $("#area").append(new Option("Area: automatic", "")); for(const a of areas) $("#area").append(new Option(a, a)); render(); }
+  try{ const r = await api("GET", "/api/entries"); entries = r.entries; areas = r.areas; recordDir = r.dir; rev = r.rev; $("#area").append(new Option("Area: automatic", "")); for(const a of areas) $("#area").append(new Option(a, a)); render(); api("GET", "/api/settings").then(r => { if(r.telegram.paired) $("#phoneBtn").textContent = "Phone ✓"; if(r.claude.on) $("#sortBtn").textContent = "Sorting ✓"; }, () => {}); }
   catch(e){ $("#where").textContent = "Could not reach the record. Is the Second Brain window still open?"; } })();
 </script>
 </body>
