@@ -151,6 +151,7 @@ function vnoise(x, y, z){ const xi = Math.floor(x), yi = Math.floor(y), zi = Mat
   return l(l(l(h(xi,yi,zi), h(xi+1,yi,zi), u), l(h(xi,yi+1,zi), h(xi+1,yi+1,zi), u), v), l(l(h(xi,yi,zi+1), h(xi+1,yi,zi+1), u), l(h(xi,yi+1,zi+1), h(xi+1,yi+1,zi+1), u), v), w); }
 // fine dust: two faint grains around every item. Texture only; they follow their item and cannot be picked.
 const SCN = REAL ? clamp(NI, 1500, 80000) : NI;            // a young record is drawn as if it already held a few thousand items, so single entries stay visible
+const CRN = REAL ? clamp(Math.round(NI*1.5), 5, 640) : 640;      // core dots in use: the decoration must never outweigh the entries themselves
 const HZN = REAL ? clamp(Math.ceil(NI/4), 4, 420) : 420;      // haze sprites in use: a young record gets a few, or it turns to fog
 const LOWP = matchMedia("(pointer:coarse)").matches || innerWidth < 820;      // phones skip the dust layer
 const NS = 640, ND = LOWP ? 0 : NI, DB = NI+NS, NH = 420, HB = DB+ND, N = HB+NH, dOff = new Float32Array(ND*3), hPar = new Int32Array(NH);
@@ -158,7 +159,7 @@ for(let h=0;h<NH;h++) hPar[h] = Math.floor(R()*NI);      // haze: a few very lar
 for(let d=0;d<ND;d++){ const r = (0.35+Math.abs(gauss())*0.8)*(R() < 0.15 ? 2.2 : 1), z = R()*2-1, a = R()*TAU, q = Math.sqrt(1-z*z); dOff[d*3] = q*Math.cos(a)*r; dOff[d*3+1] = z*r; dOff[d*3+2] = q*Math.sin(a)*r; }
 const pFrom = new Float32Array(N*3), pTo = new Float32Array(N*3), pCol = new Float32Array(N*3), pMisc = new Float32Array(N*4);   // misc: lit, magnitude, phase, kind (0 item, 1 scaffold, 2 dust)
 for(let i=0;i<N;i++){ const kind = i < NI ? 0 : i < DB ? 1 : i < HB ? 2 : 3; pMisc[i*4] = 1; pMisc[i*4+2] = R(); pMisc[i*4+3] = kind; pCol[i*3] = pCol[i*3+1] = pCol[i*3+2] = 0.9;
-  pMisc[i*4+1] = kind === 0 ? (R() < 0.03 ? 1 : Math.pow(R(), 3)*0.8) : kind === 1 ? 0.45+0.5*R() : kind === 2 ? 0.1+0.3*R()*R() : 0.4+0.6*R(); }
+  pMisc[i*4+1] = kind === 0 ? (R() < 0.03 ? 1 : REAL && NI < 400 ? 0.5+0.4*R() : Math.pow(R(), 3)*0.8) : kind === 1 ? 0.45+0.5*R() : kind === 2 ? 0.1+0.3*R()*R() : 0.4+0.6*R(); }
 const pCen = new Float32Array(N*4);                       // the body each sprite belongs to: centre and radius. Forces act relative to it.
 const pBirth = new Float32Array(N);                       // when each sprite appears during growth playback, 0 to 1
 let labels = [], extent = {w:74, h:72, cy:0}, insts = [];
@@ -434,7 +435,7 @@ function recolour(){ colourize(); fillWeb(); uploadCol(); renderLegend(); }
 function relit(){ const any = anyF(); let n = 0, lit = null;
   if(SEL.length){ lit = new Set(SEL); for(const q of SEL){ for(const j of linked(q)) lit.add(j); if(S.sugg) for(const j of suggestOf(q)) lit.add(j); } }      // a selection lights only itself and what it connects to
   for(let i=0;i<NI;i++){ const m = RANK[i] < S.count && (lit ? lit.has(i) : (!any || match(i))); pMisc[i*4] = m ? (lit ? (SEL.includes(i) ? 3.4 : 2.4) : 1) : lit ? 0.04 : 0.085; if(m) n++; }      // picked and connected items burn brighter so they stand out of the dimmed field
-  for(let i=NI;i<DB;i++) pMisc[i*4] = lit ? 0.2 : any ? 0.35 : 1; for(let d=0;d<ND;d++) pMisc[(DB+d)*4] = pMisc[(d % NI)*4]; for(let h=0;h<NH;h++) pMisc[(HB+h)*4] = h < HZN ? pMisc[hPar[h]*4] : 0; fillWeb(); return n; }
+  for(let i=NI;i<DB;i++) pMisc[i*4] = i-NI < CRN ? (lit ? 0.2 : any ? 0.35 : 1) : 0; for(let d=0;d<ND;d++) pMisc[(DB+d)*4] = pMisc[(d % NI)*4]; for(let h=0;h<NH;h++) pMisc[(HB+h)*4] = h < HZN ? pMisc[hPar[h]*4] : 0; fillWeb(); return n; }
 const SEL = [], ASK = [], SB = {x:0, y:0, i:-1, up:true, go:false};                                // picked items, and the items handed to the Ask tray
 let crowdG = 1, crowdNow = 1, frozen = false;
 function crowd(){ const G = 96, half = Math.max(extent.h, extent.w*0.62) || 1, cy = extent.cy || 0, bins = new Uint16Array(G*G), up = DISC[S.shape] && S.lay === "whole" ? 2 : 1;      // how tightly the picture is packed: items per small square of the fitted view
