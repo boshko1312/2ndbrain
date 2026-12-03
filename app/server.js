@@ -93,7 +93,8 @@ const NAMES = {note:"Note", idea:"Idea", thought:"Thought", todo:"To do", questi
 const label = e => NAMES[e.type]+(e.project ? " · "+e.project : "")+(e.area !== "Unsorted" ? " · "+e.area : " · not sorted into an area yet");
 const hooks = {}, phone = require("./telegram")({settings, save:saveSettings, addEntry, label, hooks});
 const markDone = id => { const e = entries.get(id); if(e && !e.done) append({op:"edit", id, ts:new Date().toISOString(), set:{done:true}}); };
-const bots = require("./bots")({root:ROOT, settings, save:saveSettings, entries, addEntry, notify:phone.notify, markDone}); Object.assign(hooks, {command:bots.command, button:bots.button, reply:bots.reply});
+const chats = require("./chats")({root:ROOT, settings, save:saveSettings, ask:require("./claude").ask, base:process.env.SECONDBRAIN_BASE || path.resolve(__dirname, "..", "..")});
+const bots = require("./bots")({root:ROOT, settings, save:saveSettings, entries, addEntry, notify:phone.notify, markDone, extra:() => chats.briefLines()}); Object.assign(hooks, {command:async t => chats.command(t) || bots.command(t), button:bots.button, reply:bots.reply});
 
 /* ---------------------------------------------------------------- sorting with Claude, on the subscription signed in to Claude Code on this computer */
 const smart = (() => { const { ask } = require("./claude"), queue = []; let busy = false, fails = 0, last = "", done = 0;
@@ -147,6 +148,8 @@ const server = http.createServer(async (req, res) => {
     if(m === "GET" && p === "/api/entries") return json(res, 200, {entries:all(), dir:ROOT, areas:AREAS, types:TYPES, count:entries.size, rev});
     if(m === "GET" && p === "/api/count") return json(res, 200, {count:entries.size, rev});
     if(m === "POST" && p === "/api/entries") return json(res, 201, {entry:addEntry(await body(req))});
+    if(m === "GET" && p === "/api/chats") return json(res, 200, chats.info());
+    if(m === "POST" && p === "/api/chats"){ const b = await body(req); try{ if(b.act === "scan"){ chats.scan(); chats.summarise(); } else if(b.act === "days") chats.setDays(b.days); else chats.act(one(b.id, 80), one(b.act, 10), b.days); }catch(e){ return json(res, 400, {error:e.message}); } return json(res, 200, chats.info()); }
     if(m === "GET" && p === "/api/bots") return json(res, 200, bots.info());
     if(m === "POST" && /^\/api\/bots\//.test(p)){ const b = await body(req); try{
         if(p === "/api/bots/project") bots.setProject(b.name, b.dir, b.mode); else if(p === "/api/bots/settings") bots.set(b); else if(p === "/api/bots/job") bots.addJob(one(b.project, 120), b.task, {entry:one(b.entry, 40)}); else if(p === "/api/bots/decide") bots.decide(one(b.id, 12), !!b.yes); else if(p === "/api/bots/brief") return json(res, 200, {text:bots.brief()}); else return json(res, 404, {error:"Not found."});
@@ -170,7 +173,7 @@ const server = http.createServer(async (req, res) => {
   }catch(e){ const code = e.code === 413 ? 413 : e instanceof SyntaxError || e.code === 400 || /^(Unknown|Nothing|An attached|A file)/.test(e.message) ? 400 : 500; if(code === 500) console.error(e); if(!res.headersSent) json(res, code, {error:code === 500 ? "Something went wrong while saving. Nothing was lost; try again." : e.message}); }
 });
 
-load(); phone.start(); bots.start();
+load(); phone.start(); bots.start(); chats.start();
 try{ fs.writeFileSync(path.join(ROOT, "server.pid"), String(process.pid)); }catch(e){}
 const openBrowser = url => { const c = process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]]; try{ spawn(c[0], c[1], {stdio:"ignore", detached:true}).on("error", () => {}).unref(); }catch(e){} };
 server.on("error", e => { if(e.code === "EADDRINUSE" && args.includes("--open")) openBrowser("http://localhost:"+PORT); console.error(e.code === "EADDRINUSE" ? "\n  Second Brain is already running on this computer (probably in the background). Open http://localhost:"+PORT+"\n  To stop it, run stop.cmd.\n" : e); process.exit(1); });

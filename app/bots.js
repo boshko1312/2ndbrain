@@ -12,7 +12,7 @@
 const fs = require("fs"), path = require("path"), { spawn } = require("child_process");
 const { exec, ask } = require("./claude");
 
-module.exports = function bots({root, settings, save, entries, addEntry, notify, markDone}){
+module.exports = function bots({root, settings, save, entries, addEntry, notify, markDone, extra}){
   const FILE = path.join(root, "jobs.json");
   let st = {jobs:[], seq:0, day:"", ran:0, lastBrief:"", planned:{}, capTold:""}; try{ Object.assign(st, JSON.parse(fs.readFileSync(FILE, "utf8"))); }catch(e){}
   const persist = () => { fs.writeFileSync(FILE+".tmp", JSON.stringify(st)); fs.renameSync(FILE+".tmp", FILE); };
@@ -83,17 +83,18 @@ module.exports = function bots({root, settings, save, entries, addEntry, notify,
     const L = ["Second Brain · "+new Date().toLocaleDateString(undefined, {weekday:"long", day:"numeric", month:"long"}), ""];
     L.push(open.length ? "Open: "+open.length : "Nothing open."); open.slice(0, 5).forEach((e, k) => L.push("  "+(k+1)+". "+first(e.text, 70)+(e.project ? " ("+e.project+")" : ""))); if(open.length > 5) L.push("  … and "+(open.length-5)+" more. /open lists them.");
     if(wait.length){ L.push("", "Waiting for you: "+wait.length); wait.slice(0, 4).forEach(j => L.push("  · "+j.project+": "+first(j.status === "needs you" ? j.needs : j.task, 80))); }
+    if(extra) L.push(...extra());
     if(did.length){ L.push("", "Bots in the last day: "+did.filter(j => j.status === "done").length+" done"+(did.some(j => j.status === "failed") ? ", "+did.filter(j => j.status === "failed").length+" failed" : "")); did.slice(-4).forEach(j => L.push("  · "+j.project+": "+first(j.task, 70))); }
     if(stuck.length){ L.push("", "Going quiet:"); stuck.slice(0, 4).forEach(([n, x]) => L.push("  · "+n+": nothing from you in "+days(x.last)+" days, "+x.open+" open")); }
     L.push("", added ? "You added "+added+(added === 1 ? " entry" : " entries")+" in the last day." : "You added nothing in the last day."); if(cfg().paused) L.push("Bots are paused. /resume starts them again."); return L.join("\n"); }
 
   async function tick(){ const now = new Date(), b = cfg();
-    if(now.getHours() >= b.hour && st.lastBrief !== today()){ st.lastBrief = today(); persist(); if(entries.size) await notify(brief());
+    if(now.getHours() >= b.hour && st.lastBrief !== today()){ st.lastBrief = today(); persist(); if(entries.size || (extra && extra().length)) await notify(brief());
       if(!b.paused) for(const name of Object.keys(b.projects)) if(b.projects[name].mode !== "off" && b.projects[name].dir && st.planned[name] !== today()){ st.planned[name] = today(); persist(); await plan(name); } }
     pump(); }
 
   /* ---- Telegram */
-  const HELP = "Anything you send is saved and sorted. Commands:\n/open  what is open\n/done 2  close number 2 from that list\n/brief  the daily summary now\n/bots  what the bots are doing\n/do Project: task  give a bot a task\n/pause and /resume  stop and start the bots";
+  const HELP = "Anything you send is saved and sorted. Commands:\n/open  what is open\n/done 2  close number 2 from that list\n/chats  Claude Code chats that have gone quiet\n/brief  the daily summary now\n/bots  what the bots are doing\n/do Project: task  give a bot a task\n/pause and /resume  stop and start the bots";
   async function command(text){ const m = /^\/(\w+)(?:@\w+)?\s*([\s\S]*)$/.exec(text); if(!m) return null; const c = m[1].toLowerCase(), arg = m[2].trim();
     if(c === "help" || c === "start") return HELP; if(c === "brief") return brief();
     if(c === "open"){ lastOpen = openItems().slice(0, 20); return lastOpen.length ? "Open:\n"+lastOpen.map((e, k) => (k+1)+". "+first(e.text, 80)+(e.project ? " ("+e.project+")" : "")).join("\n")+"\n\n/done N closes one." : "Nothing open."; }

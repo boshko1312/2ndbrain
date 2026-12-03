@@ -73,7 +73,15 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
 .tags{margin-top:8px;font-size:12.5px;color:var(--ink-3)}
 .tags button{color:var(--ink-3);margin-right:8px}
 .tags button:hover{color:var(--accent)}
-#phone,#sorting,#bots{margin-top:12px}
+#phone,#sorting,#bots,#chats{margin-top:12px}
+#chats h3{font-size:15px;margin:0 0 8px}
+#chats p{margin:6px 0;color:var(--ink-2);font-size:14.5px}
+#chats .crow{background:var(--bg3);border-radius:10px;padding:9px 12px;margin-bottom:6px;font-size:14.5px}
+#chats .crow.off{opacity:.5}
+#chats .crow small{display:block;color:var(--ink-3);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
+#chats .crow .q{color:var(--ink);font-size:13.5px;margin-top:4px}
+#chats .crow code{display:block;font:12px ui-monospace,Consolas,monospace;color:var(--ink-2);background:rgba(0,0,0,.35);border-radius:7px;padding:5px 8px;margin-top:6px;overflow-wrap:anywhere;user-select:all}
+#chats .crow .btn{padding:4px 10px;font-size:12.5px;margin:7px 6px 0 0}
 #bots h3{font-size:15px;margin:0 0 8px}
 #bots h4{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin:16px 0 6px;font-weight:600}
 #bots p{margin:6px 0;color:var(--ink-2);font-size:14.5px}
@@ -116,7 +124,7 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
 <main>
   <header>
     <div><h1>Second Brain</h1><div id="where">Loading…</div></div>
-    <span><button class="btn" id="botsBtn" type="button">Bots</button> <button class="btn" id="sortBtn" type="button">Sorting</button> <button class="btn" id="phoneBtn" type="button">Phone</button> <a class="btn" href="/field">Open the Field</a></span>
+    <span><button class="btn" id="chatsBtn" type="button">Chats</button> <button class="btn" id="botsBtn" type="button">Bots</button> <button class="btn" id="sortBtn" type="button">Sorting</button> <button class="btn" id="phoneBtn" type="button">Phone</button> <a class="btn" href="/field">Open the Field</a></span>
   </header>
 
   <section class="card" id="composer" aria-label="New entry">
@@ -140,6 +148,10 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
   <section class="card" id="phone" hidden aria-label="Phone">
     <h3>Dump from your phone with Telegram</h3>
     <div id="phoneBody"></div>
+  </section>
+  <section class="card" id="chats" hidden aria-label="Chats">
+    <h3>Claude Code chats</h3>
+    <div id="chatsBody"></div>
   </section>
   <section class="card" id="bots" hidden aria-label="Bots">
     <h3>Bots</h3>
@@ -226,6 +238,20 @@ function drawNow(){ const box = $("#now"), open = entries.filter(e => (e.type ==
     if(open.length > 8) box.append(el("p", "hint", "and "+(open.length-8)+" more. Choose To dos or Questions in the list below to see them all.")); }
   if(by.size){ const ps = el("div", "projs"); for(const [name, p] of [...by].sort((a, b) => a[1].last < b[1].last ? 1 : -1)){ const b = el("button"); b.type = "button"; b.append(name+" ", el("small", "", p.n+" · "+ago(p.last))); b.onclick = () => { $("#q").value = name; render(); $("#q").scrollIntoView({block:"start", behavior:"smooth"}); }; ps.append(b); } box.append(ps); } }
 
+/* ------------------------------------------------ chats */
+async function drawChats(info){ const b = $("#chatsBody"); if(!info){ try{ info = await api("GET", "/api/chats"); }catch(e){ return; } } b.textContent = "";
+  const post = async body => { try{ drawChats(await api("POST", "/api/chats", body)); }catch(e){ say(e.message, true); } }, btn = (t, fn) => { const x = el("button", "btn", t); x.type = "button"; x.onclick = fn; return x; };
+  $("#chatsBtn").textContent = info.stuck ? "Chats · "+info.stuck : "Chats";
+  if(!info.found){ b.append(el("p", "", "No Claude Code chats were found on this computer. They are looked for in "+info.dir+".")); return; }
+  b.append(el("p", "", info.total+" chats found on this computer. "+info.stuck+" have gone quiet for "+info.days+" days or more and are not finished. "+(info.reading ? "Claude reads the end of each one to say where it stands." : "Turn on Sorting with Claude to get a one-line status for each; until then the last question it asked is shown.")), btn("Look again", () => post({act:"scan"})));
+  for(const v of info.list){ const live = !v.dead && !v.snoozed && v.idle >= info.days && v.state !== "finished", r = el("div", "crow"+(live ? "" : " off"));
+    r.append((v.project || "?")+" · "+v.title, el("small", "", (v.idle ? v.idle+(v.idle === 1 ? " day" : " days")+" ago" : "today")+" · "+(v.dead ? "dropped" : v.snoozed ? "hidden for now" : v.state)+(v.what ? " · "+v.what : "")));
+    if(v.asked) r.append(el("div", "q", "Waiting on you for: "+v.asked)); if(v.next) r.append(el("div", "q", "Next step: "+v.next));
+    if(live){ r.append(el("code", "", v.reopen), btn("Hide 3 days", () => post({id:v.id, act:"snooze", days:3})), btn("Drop it", () => post({id:v.id, act:"dead"})));
+      if(botInfo && botInfo.projects.some(p => p.name === v.project && p.mode !== "off" && p.dir) && (v.next || v.asked)) r.append(btn("Give the next step to a bot", async () => { try{ botInfo = await api("POST", "/api/bots/job", {project:v.project, task:(v.next || v.asked)+" (from the chat: "+v.title+")"}); say("Queued for a bot."); }catch(e){ say(e.message, true); } })); }
+    else if(v.dead || v.snoozed) r.append(btn("Bring it back", () => post({id:v.id, act:"alive"})));
+    b.append(r); } }
+
 /* ------------------------------------------------ bots */
 let botsTimer = 0, botInfo = null;
 const MODES = [["off", "Off"], ["ask", "Ask me first"], ["auto", "Run by itself"]];
@@ -287,6 +313,7 @@ let recordDir = "", rev = -1;
 $("#save").onclick = () => save(false); $("#pick").onclick = () => $("#fileIn").click(); $("#fileIn").onchange = e => { addFiles(e.target.files, false); e.target.value = ""; };
 $("#q").oninput = render; $("#fType").onchange = render;
 $("#phoneBtn").onclick = () => { const c = $("#phone"); c.hidden = !c.hidden; if(!c.hidden) drawPhone(); };
+$("#chatsBtn").onclick = () => { const c = $("#chats"); c.hidden = !c.hidden; if(!c.hidden) drawChats(); };
 $("#botsBtn").onclick = () => { const c = $("#bots"); c.hidden = !c.hidden; if(!c.hidden) drawBots(); else clearTimeout(botsTimer); };
 $("#sortBtn").onclick = () => { const c = $("#sorting"); c.hidden = !c.hidden; if(!c.hidden) drawSort(); else clearTimeout(sortTimer); };
 setInterval(async () => { if(document.hidden || busy || document.querySelector(".edit")) return; try{ const c = (await api("GET", "/api/count")).rev; if(c !== rev){ const r = await api("GET", "/api/entries"); entries = r.entries; rev = r.rev; render(); } }catch(e){} }, 4000);      // entries that arrive from the phone show up by themselves
@@ -295,7 +322,7 @@ document.addEventListener("paste", e => { const fs = [...(e.clipboardData ? e.cl
 const comp = $("#composer"); ["dragenter", "dragover"].forEach(n => document.addEventListener(n, e => { if(e.dataTransfer && [...e.dataTransfer.types].includes("Files")){ e.preventDefault(); comp.classList.add("drag"); } }));
 ["dragleave", "drop"].forEach(n => document.addEventListener(n, e => { if(n === "drop" && e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files, false); } if(n === "drop" || e.relatedTarget === null) comp.classList.remove("drag"); }));
 (async () => { drawTypes(); const f = $("#fType"); f.append(new Option("Everything", "")); for(const k in LABEL) f.append(new Option(LABEL[k]+"s", k)); f.append(new Option("With files", "files"));
-  try{ const r = await api("GET", "/api/entries"); entries = r.entries; areas = r.areas; recordDir = r.dir; rev = r.rev; $("#area").append(new Option("Area: automatic", "")); for(const a of areas) $("#area").append(new Option(a, a)); render(); api("GET", "/api/settings").then(r => { if(r.telegram.paired) $("#phoneBtn").textContent = "Phone ✓"; if(r.claude.on) $("#sortBtn").textContent = "Sorting ✓"; }, () => {}); api("GET", "/api/bots").then(r => { botInfo = r; if(r.projects.some(p => p.mode !== "off" && p.dir)){ $("#botsBtn").textContent = "Bots ✓"; render(); } }, () => {}); }
+  try{ const r = await api("GET", "/api/entries"); entries = r.entries; areas = r.areas; recordDir = r.dir; rev = r.rev; $("#area").append(new Option("Area: automatic", "")); for(const a of areas) $("#area").append(new Option(a, a)); render(); api("GET", "/api/settings").then(r => { if(r.telegram.paired) $("#phoneBtn").textContent = "Phone ✓"; if(r.claude.on) $("#sortBtn").textContent = "Sorting ✓"; }, () => {}); api("GET", "/api/chats").then(r => { if(r.stuck) $("#chatsBtn").textContent = "Chats · "+r.stuck; }, () => {}); api("GET", "/api/bots").then(r => { botInfo = r; if(r.projects.some(p => p.mode !== "off" && p.dir)){ $("#botsBtn").textContent = "Bots ✓"; render(); } }, () => {}); }
   catch(e){ $("#where").textContent = "Could not reach the record. Is the Second Brain window still open?"; } })();
 </script>
 </body>
