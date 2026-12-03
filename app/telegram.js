@@ -8,12 +8,12 @@ const API = (process.env.SECONDBRAIN_TELEGRAM_API || "https://api.telegram.org")
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const HELP = "Send me anything: text, photos, files, voice notes. It is saved and sorted on your computer.\nSend screenshots as a file to keep full quality.";
 
-module.exports = function telegram({settings, save, addEntry, label}){
+module.exports = function telegram({settings, save, addEntry, label, hooks}){ hooks = hooks || {};
   let gen = 0, status = "off";
   const tg = () => settings.telegram || null;
   async function call(method, params, timeout, token){ const r = await fetch(API+"/bot"+(token || tg().token)+"/"+method, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(params || {}), signal:AbortSignal.timeout(timeout || 40000)});
     const j = await r.json().catch(() => ({})); if(!j.ok) throw Object.assign(new Error(j.description || "Telegram answered "+r.status), {status:r.status}); return j.result; }
-  const say = (chat, text) => call("sendMessage", {chat_id:chat, text}).catch(() => {});
+  const say = (chat, text, buttons) => call("sendMessage", Object.assign({chat_id:chat, text:String(text).slice(0, 4000)}, buttons ? {reply_markup:{inline_keyboard:[buttons.map(b => ({text:b[0], callback_data:b[1]}))]}} : {})).then(r => r && r.message_id, () => null);
   async function download(id, name, mime){ const f = await call("getFile", {file_id:id}), r = await fetch(API+"/file/bot"+tg().token+"/"+f.file_path, {signal:AbortSignal.timeout(120000)}); if(!r.ok) throw new Error("download failed");
     return {name:name || path.basename(f.file_path || "file"), mime:mime || "", buf:Buffer.from(await r.arrayBuffer())}; }
 
@@ -22,7 +22,8 @@ module.exports = function telegram({settings, save, addEntry, label}){
       if(m.chat && m.chat.type === "private" && text.replace(/^\/start\s*/, "").trim() === t.pairCode){ t.chatId = chat; delete t.pairCode; save(); return say(chat, "Connected to your Second Brain.\n"+HELP); }
       return say(chat, "This bot is private. Open Second Brain on your computer, open Phone, and send the pairing code shown there."); }
     if(chat !== t.chatId) return;                            // someone else found the bot: say nothing, save nothing
-    if(/^\/(start|help)\b/.test(text)) return say(chat, HELP);
+    if(m.reply_to_message && text && hooks.reply){ const r = await hooks.reply(m.reply_to_message.message_id, text); if(r) return say(chat, r); }      // an answer to something a bot asked
+    if(/^\/\w/.test(text) && !m.photo && !m.document){ const r = hooks.command ? await hooks.command(text) : null; return say(chat, r || HELP); }
     const files = [], notes = [];
     const grab = async (id, name, mime, size) => { if((size || 0) > 20*1024*1024){ notes.push(name+" is over 20 MB, which a Telegram bot cannot download"); return; } try{ files.push(await download(id, name, mime)); }catch(e){ notes.push("could not download "+name); } };
     if(m.photo && m.photo.length){ const p = m.photo[m.photo.length-1]; await grab(p.file_id, "photo-"+m.message_id+".jpg", "image/jpeg", p.file_size); }
@@ -37,8 +38,8 @@ module.exports = function telegram({settings, save, addEntry, label}){
 
   async function loop(my){ status = "connecting"; let wait = 1000;
     while(my === gen && tg()){
-      try{ const ups = await call("getUpdates", {offset:tg().offset || 0, timeout:25, allowed_updates:["message"]}); if(my !== gen || !tg()) return; status = tg().chatId ? "connected" : "waiting for the pairing code"; wait = 1000;
-        for(const u of ups){ try{ if(u.message) await handle(u.message); }catch(e){ console.error("  Telegram: a message could not be saved:", e.message); if(u.message && u.message.chat && tg() && u.message.chat.id === tg().chatId) await say(u.message.chat.id, "That one could not be saved. Try sending it again."); } if(tg()) tg().offset = u.update_id+1; }
+      try{ const ups = await call("getUpdates", {offset:tg().offset || 0, timeout:25, allowed_updates:["message", "callback_query"]}); if(my !== gen || !tg()) return; status = tg().chatId ? "connected" : "waiting for the pairing code"; wait = 1000;
+        for(const u of ups){ try{ if(u.message) await handle(u.message); else if(u.callback_query){ const q = u.callback_query, chat = q.message && q.message.chat && q.message.chat.id; call("answerCallbackQuery", {callback_query_id:q.id}).catch(() => {}); if(chat === tg().chatId && hooks.button) await say(chat, await hooks.button(q.data)); } }catch(e){ console.error("  Telegram: a message could not be saved:", e.message); if(u.message && u.message.chat && tg() && u.message.chat.id === tg().chatId) await say(u.message.chat.id, "That one could not be saved. Try sending it again."); } if(tg()) tg().offset = u.update_id+1; }
         if(ups.length && tg()) save(); }
       catch(e){ if(my !== gen) return; if(e.status === 401 || e.status === 404){ status = "Telegram rejected the token"; return; }
         status = e.status === 409 ? "another program is already reading this bot" : "cannot reach Telegram, trying again"; await sleep(wait); wait = Math.min(wait*2, 60000); } } }
@@ -49,6 +50,7 @@ module.exports = function telegram({settings, save, addEntry, label}){
       let me; try{ me = await call("getMe", {}, 15000, token); }catch(e){ throw new Error(e.status === 401 || e.status === 404 ? "Telegram does not know that token. Copy it again from @BotFather." : "Could not reach Telegram to check the token."); }
       settings.telegram = {token, bot:me.username || "", pairCode:String(100000+Math.floor(Math.random()*900000)), offset:0}; save(); gen++; loop(gen); },
     disconnect(){ gen++; delete settings.telegram; save(); status = "off"; },
+    notify(text, buttons){ const t = tg(); return t && t.chatId ? say(t.chatId, text, buttons) : Promise.resolve(null); },
     info(){ const t = tg(); return t ? {configured:true, bot:t.bot, paired:!!t.chatId, pairCode:t.chatId ? undefined : t.pairCode, status} : {configured:false}; }
   };
 };

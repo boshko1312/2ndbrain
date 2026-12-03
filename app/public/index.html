@@ -73,7 +73,20 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
 .tags{margin-top:8px;font-size:12.5px;color:var(--ink-3)}
 .tags button{color:var(--ink-3);margin-right:8px}
 .tags button:hover{color:var(--accent)}
-#phone,#sorting{margin-top:12px}
+#phone,#sorting,#bots{margin-top:12px}
+#bots h3{font-size:15px;margin:0 0 8px}
+#bots h4{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin:16px 0 6px;font-weight:600}
+#bots p{margin:6px 0;color:var(--ink-2);font-size:14.5px}
+#bots input,#bots select{border:0;border-radius:9px;background:var(--bg3);padding:8px 10px;font-size:14px;min-width:0}
+#bots .prow{display:grid;grid-template-columns:150px 1fr 150px auto;gap:6px;align-items:center;margin-bottom:6px;font-size:14px}
+#bots .prow b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#bots .jrow{background:var(--bg3);border-radius:10px;padding:8px 11px;margin-bottom:6px;font-size:14px}
+#bots .jrow small{display:block;color:var(--ink-3);font-size:12.5px;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+#bots .jrow .btn,#bots .line .btn{padding:5px 11px;font-size:13px;margin:6px 6px 0 0}
+#bots .line{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#bots .line input[type=number]{width:64px}
+#bots pre{white-space:pre-wrap;background:var(--bg3);border-radius:10px;padding:10px 12px;font:13.5px/1.45 var(--text);margin:8px 0 0}
+@media (max-width:620px){ #bots .prow{grid-template-columns:1fr} }
 #sorting p{margin:6px 0;color:var(--ink-2);font-size:14.5px}
 #sorting .btn{margin:6px 8px 0 0}
 .sum{margin-top:7px;color:var(--ink-2);font-size:14px;font-style:italic}
@@ -103,7 +116,7 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
 <main>
   <header>
     <div><h1>Second Brain</h1><div id="where">Loading…</div></div>
-    <span><button class="btn" id="sortBtn" type="button">Sorting</button> <button class="btn" id="phoneBtn" type="button">Phone</button> <a class="btn" href="/field">Open the Field</a></span>
+    <span><button class="btn" id="botsBtn" type="button">Bots</button> <button class="btn" id="sortBtn" type="button">Sorting</button> <button class="btn" id="phoneBtn" type="button">Phone</button> <a class="btn" href="/field">Open the Field</a></span>
   </header>
 
   <section class="card" id="composer" aria-label="New entry">
@@ -127,6 +140,10 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
   <section class="card" id="phone" hidden aria-label="Phone">
     <h3>Dump from your phone with Telegram</h3>
     <div id="phoneBody"></div>
+  </section>
+  <section class="card" id="bots" hidden aria-label="Bots">
+    <h3>Bots</h3>
+    <div id="botsBody"></div>
   </section>
   <section class="card" id="sorting" hidden aria-label="Sorting">
     <h3>Sorting</h3>
@@ -178,8 +195,9 @@ function linkify(node, text){ let last = 0; for(const m of text.matchAll(/https?
 const kb = n => n < 1024*1024 ? Math.max(1, Math.round(n/1024))+" KB" : (n/1048576).toFixed(1)+" MB";
 
 function card(e){ const c = el("article", "entry"+(e.done ? " done" : "")); c.dataset.id = e.id;
-  const m = el("div", "meta"); m.append(el("span", "pill "+e.type, LABEL[e.type] || e.type)); if(e.project) m.append(el("span", "", e.project)); if(e.area && e.area !== "Unsorted") m.append(el("span", "", e.area)); m.append(el("span", "", timeOf(e.ts)+(e.edited ? " · edited" : ""))); if(e.via === "telegram") m.append(el("span", "", "from phone")); if(e.done) m.append(el("span", "", "done")); if(e.auto && e.auto.length){ const a = el("span", "auto", e.sortedBy === "claude" ? "sorted by Claude" : "sorted for you"); a.title = "Sorted automatically. Use Edit to correct it; the sorter learns from your corrections."; m.append(a); } m.append(el("span", "sp"));
+  const m = el("div", "meta"); m.append(el("span", "pill "+e.type, LABEL[e.type] || e.type)); if(e.project) m.append(el("span", "", e.project)); if(e.area && e.area !== "Unsorted") m.append(el("span", "", e.area)); m.append(el("span", "", timeOf(e.ts)+(e.edited ? " · edited" : ""))); if(e.via === "telegram") m.append(el("span", "", "from phone")); if(e.via === "bot") m.append(el("span", "", "from a bot")); if(e.done) m.append(el("span", "", "done")); if(e.auto && e.auto.length){ const a = el("span", "auto", e.sortedBy === "claude" ? "sorted by Claude" : "sorted for you"); a.title = "Sorted automatically. Use Edit to correct it; the sorter learns from your corrections."; m.append(a); } m.append(el("span", "sp"));
   const ed = el("button", "", "Edit"), del = el("button", "", "Delete"); ed.type = del.type = "button"; ed.onclick = () => edit(c, e);
+  if(e.type === "todo" && !e.done && e.text && botInfo && botInfo.projects.some(p => p.name === e.project && p.mode !== "off" && p.dir)){ const g = el("button", "", "Give to a bot"); g.type = "button"; g.onclick = async () => { try{ botInfo = await api("POST", "/api/bots/job", {project:e.project, task:e.text.slice(0, 1200), entry:e.id}); say("Queued for a bot. You get a message when it is done."); }catch(x){ say(x.message, true); } }; m.append(g); }
   del.onclick = async () => { if(!del.classList.contains("sure")){ del.classList.add("sure"); del.textContent = "Delete for good?"; setTimeout(() => { del.classList.remove("sure"); del.textContent = "Delete"; }, 4000); return; }
     try{ await api("DELETE", "/api/entries/"+e.id); entries = entries.filter(x => x.id !== e.id); render(); say("Deleted."); }catch(x){ say(x.message, true); } };
   m.append(ed, del); c.append(m);
@@ -207,6 +225,26 @@ function drawNow(){ const box = $("#now"), open = entries.filter(e => (e.type ==
       d.append(e.text.split("\n")[0].slice(0, 160) || "(file)", el("small", "", (LABEL[e.type] || "")+(e.project ? " · "+e.project : "")+" · "+ago(e.ts))); r.append(b, d); box.append(r); }
     if(open.length > 8) box.append(el("p", "hint", "and "+(open.length-8)+" more. Choose To dos or Questions in the list below to see them all.")); }
   if(by.size){ const ps = el("div", "projs"); for(const [name, p] of [...by].sort((a, b) => a[1].last < b[1].last ? 1 : -1)){ const b = el("button"); b.type = "button"; b.append(name+" ", el("small", "", p.n+" · "+ago(p.last))); b.onclick = () => { $("#q").value = name; render(); $("#q").scrollIntoView({block:"start", behavior:"smooth"}); }; ps.append(b); } box.append(ps); } }
+
+/* ------------------------------------------------ bots */
+let botsTimer = 0, botInfo = null;
+const MODES = [["off", "Off"], ["ask", "Ask me first"], ["auto", "Run by itself"]];
+async function drawBots(info, keep){ const b = $("#botsBody"); clearTimeout(botsTimer); if(!info){ try{ info = await api("GET", "/api/bots"); }catch(e){ return; } } botInfo = info;
+  if(keep && b.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)){ botsTimer = setTimeout(() => drawBots(null, true), 5000); return; }      // do not redraw under someone typing
+  const post = async (url, body) => { try{ drawBots(await api("POST", url, body)); }catch(e){ say(e.message, true); } }, btn = (t, fn, cls) => { const x = el("button", "btn"+(cls || ""), t); x.type = "button"; x.onclick = fn; return x; };
+  b.textContent = ""; const on = info.projects.filter(p => p.mode !== "off" && p.dir); $("#botsBtn").textContent = on.length ? "Bots ✓" : "Bots";
+  b.append(el("p", "", "A bot is Claude working alone on one task in a project's folder, on your subscription. It can read and edit files there. It cannot run commands, go online, send messages or spend money. In a git folder its changes go on their own branch and nothing is merged or pushed; a folder without git gets read-only bots."));
+  const line = el("div", "line"), cap = el("input"), hour = el("select"); cap.type = "number"; cap.min = 0; cap.max = 50; cap.value = info.cap; cap.setAttribute("aria-label", "Bot runs per day"); hour.setAttribute("aria-label", "Hour of the daily brief"); for(let h=0;h<24;h++) hour.append(new Option(String(h).padStart(2, "0")+":00", h, false, h === info.hour));
+  cap.onchange = () => post("/api/bots/settings", {cap:cap.value}); hour.onchange = () => post("/api/bots/settings", {hour:hour.value});
+  line.append((info.paused ? "Paused. " : info.running ? "A bot is working. " : "Idle. ")+info.ran+" of ", cap, " runs used today. Daily brief and planning at ", hour, btn(info.paused ? "Resume" : "Pause", () => post("/api/bots/settings", {paused:!info.paused})), btn("Show the brief", async () => { try{ const r = await api("POST", "/api/bots/brief", {}); let pre = $("#bots pre"); if(!pre){ pre = el("pre"); line.after(pre); } pre.textContent = r.text; }catch(e){ say(e.message, true); } })); b.append(line);
+  b.append(el("h4", "", "Projects"));
+  if(!info.projects.length) b.append(el("p", "", "No projects yet. A project appears here once an entry is sorted into it."));
+  for(const p of info.projects){ const r = el("div", "prow"), dir = el("input"), mode = el("select"), name = el("b", "", p.name); name.title = p.name; dir.value = p.dir || ""; dir.placeholder = "Folder, like D:\\projects\\store"; dir.setAttribute("aria-label", "Folder for "+p.name); mode.setAttribute("aria-label", "Bots for "+p.name); for(const m of MODES) mode.append(new Option(m[1], m[0], false, m[0] === p.mode));
+    r.append(name, dir, mode, btn("Save", () => post("/api/bots/project", {name:p.name, dir:dir.value, mode:mode.value}))); b.append(r); }
+  if(on.length){ b.append(el("h4", "", "Give a bot a task")); const l2 = el("div", "line"), ps = el("select"), t = el("input"); ps.setAttribute("aria-label", "Project"); t.setAttribute("aria-label", "Task"); t.placeholder = "What should it do?"; t.style.flex = "1 1 240px"; for(const p of on) ps.append(new Option(p.name, p.name)); l2.append(ps, t, btn("Queue", () => post("/api/bots/job", {project:ps.value, task:t.value}), " pri")); b.append(l2); }
+  if(info.jobs.length){ b.append(el("h4", "", "Recent tasks")); for(const j of info.jobs){ const r = el("div", "jrow"); r.append(j.project+" · "+j.task, el("small", "", j.status+(j.from === "planner" ? " · proposed by the planner" : "")+(j.summary ? "\n"+j.summary : "")+(j.branch ? "\nBranch: "+j.branch+" ("+j.files+" file"+(j.files === 1 ? "" : "s")+")" : "")+(j.needs ? "\nNeeds you: "+j.needs : "")));
+      if(j.status === "waiting for you") r.append(btn("Do it", () => post("/api/bots/decide", {id:j.id, yes:true}), " pri"), btn("Skip", () => post("/api/bots/decide", {id:j.id, yes:false}))); b.append(r); } }
+  if(!$("#bots").hidden) botsTimer = setTimeout(() => drawBots(null, true), 5000); }
 
 /* ------------------------------------------------ sorting */
 let sortTimer = 0;
@@ -249,6 +287,7 @@ let recordDir = "", rev = -1;
 $("#save").onclick = () => save(false); $("#pick").onclick = () => $("#fileIn").click(); $("#fileIn").onchange = e => { addFiles(e.target.files, false); e.target.value = ""; };
 $("#q").oninput = render; $("#fType").onchange = render;
 $("#phoneBtn").onclick = () => { const c = $("#phone"); c.hidden = !c.hidden; if(!c.hidden) drawPhone(); };
+$("#botsBtn").onclick = () => { const c = $("#bots"); c.hidden = !c.hidden; if(!c.hidden) drawBots(); else clearTimeout(botsTimer); };
 $("#sortBtn").onclick = () => { const c = $("#sorting"); c.hidden = !c.hidden; if(!c.hidden) drawSort(); else clearTimeout(sortTimer); };
 setInterval(async () => { if(document.hidden || busy || document.querySelector(".edit")) return; try{ const c = (await api("GET", "/api/count")).rev; if(c !== rev){ const r = await api("GET", "/api/entries"); entries = r.entries; rev = r.rev; render(); } }catch(e){} }, 4000);      // entries that arrive from the phone show up by themselves
 document.addEventListener("keydown", e => { if((e.ctrlKey || e.metaKey) && e.key === "Enter" && !inEdit(e.target)){ e.preventDefault(); save(false); } });
@@ -256,7 +295,7 @@ document.addEventListener("paste", e => { const fs = [...(e.clipboardData ? e.cl
 const comp = $("#composer"); ["dragenter", "dragover"].forEach(n => document.addEventListener(n, e => { if(e.dataTransfer && [...e.dataTransfer.types].includes("Files")){ e.preventDefault(); comp.classList.add("drag"); } }));
 ["dragleave", "drop"].forEach(n => document.addEventListener(n, e => { if(n === "drop" && e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files, false); } if(n === "drop" || e.relatedTarget === null) comp.classList.remove("drag"); }));
 (async () => { drawTypes(); const f = $("#fType"); f.append(new Option("Everything", "")); for(const k in LABEL) f.append(new Option(LABEL[k]+"s", k)); f.append(new Option("With files", "files"));
-  try{ const r = await api("GET", "/api/entries"); entries = r.entries; areas = r.areas; recordDir = r.dir; rev = r.rev; $("#area").append(new Option("Area: automatic", "")); for(const a of areas) $("#area").append(new Option(a, a)); render(); api("GET", "/api/settings").then(r => { if(r.telegram.paired) $("#phoneBtn").textContent = "Phone ✓"; if(r.claude.on) $("#sortBtn").textContent = "Sorting ✓"; }, () => {}); }
+  try{ const r = await api("GET", "/api/entries"); entries = r.entries; areas = r.areas; recordDir = r.dir; rev = r.rev; $("#area").append(new Option("Area: automatic", "")); for(const a of areas) $("#area").append(new Option(a, a)); render(); api("GET", "/api/settings").then(r => { if(r.telegram.paired) $("#phoneBtn").textContent = "Phone ✓"; if(r.claude.on) $("#sortBtn").textContent = "Sorting ✓"; }, () => {}); api("GET", "/api/bots").then(r => { botInfo = r; if(r.projects.some(p => p.mode !== "off" && p.dir)){ $("#botsBtn").textContent = "Bots ✓"; render(); } }, () => {}); }
   catch(e){ $("#where").textContent = "Could not reach the record. Is the Second Brain window still open?"; } })();
 </script>
 </body>

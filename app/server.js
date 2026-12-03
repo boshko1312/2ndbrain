@@ -91,7 +91,9 @@ let settings = {}; try{ settings = JSON.parse(fs.readFileSync(SETTINGS, "utf8"))
 const saveSettings = () => { fs.writeFileSync(SETTINGS+".tmp", JSON.stringify(settings, null, 1)); fs.renameSync(SETTINGS+".tmp", SETTINGS); };
 const NAMES = {note:"Note", idea:"Idea", thought:"Thought", todo:"To do", question:"Question", decision:"Decision"};
 const label = e => NAMES[e.type]+(e.project ? " · "+e.project : "")+(e.area !== "Unsorted" ? " · "+e.area : " · not sorted into an area yet");
-const phone = require("./telegram")({settings, save:saveSettings, addEntry, label});
+const hooks = {}, phone = require("./telegram")({settings, save:saveSettings, addEntry, label, hooks});
+const markDone = id => { const e = entries.get(id); if(e && !e.done) append({op:"edit", id, ts:new Date().toISOString(), set:{done:true}}); };
+const bots = require("./bots")({root:ROOT, settings, save:saveSettings, entries, addEntry, notify:phone.notify, markDone}); Object.assign(hooks, {command:bots.command, button:bots.button, reply:bots.reply});
 
 /* ---------------------------------------------------------------- sorting with Claude, on the subscription signed in to Claude Code on this computer */
 const smart = (() => { const { ask } = require("./claude"), queue = []; let busy = false, fails = 0, last = "", done = 0;
@@ -145,6 +147,10 @@ const server = http.createServer(async (req, res) => {
     if(m === "GET" && p === "/api/entries") return json(res, 200, {entries:all(), dir:ROOT, areas:AREAS, types:TYPES, count:entries.size, rev});
     if(m === "GET" && p === "/api/count") return json(res, 200, {count:entries.size, rev});
     if(m === "POST" && p === "/api/entries") return json(res, 201, {entry:addEntry(await body(req))});
+    if(m === "GET" && p === "/api/bots") return json(res, 200, bots.info());
+    if(m === "POST" && /^\/api\/bots\//.test(p)){ const b = await body(req); try{
+        if(p === "/api/bots/project") bots.setProject(b.name, b.dir, b.mode); else if(p === "/api/bots/settings") bots.set(b); else if(p === "/api/bots/job") bots.addJob(one(b.project, 120), b.task, {entry:one(b.entry, 40)}); else if(p === "/api/bots/decide") bots.decide(one(b.id, 12), !!b.yes); else if(p === "/api/bots/brief") return json(res, 200, {text:bots.brief()}); else return json(res, 404, {error:"Not found."});
+      }catch(e){ return json(res, 400, {error:e.message}); } rev++; return json(res, 200, bots.info()); }
     if(m === "GET" && p === "/api/settings") return json(res, 200, {telegram:phone.info(), claude:smart.info()});
     if(m === "POST" && p === "/api/settings/claude"){ const b = await body(req); if(b.all) smart.all(); else smart.set(b.on, b.model); return json(res, 200, {claude:smart.info()}); }
     if(m === "POST" && p === "/api/settings/telegram"){ try{ await phone.connect((await body(req)).token); }catch(e){ return json(res, 400, {error:e.message}); } return json(res, 200, {telegram:phone.info()}); }
@@ -164,8 +170,10 @@ const server = http.createServer(async (req, res) => {
   }catch(e){ const code = e.code === 413 ? 413 : e instanceof SyntaxError || e.code === 400 || /^(Unknown|Nothing|An attached|A file)/.test(e.message) ? 400 : 500; if(code === 500) console.error(e); if(!res.headersSent) json(res, code, {error:code === 500 ? "Something went wrong while saving. Nothing was lost; try again." : e.message}); }
 });
 
-load(); phone.start();
-server.on("error", e => { console.error(e.code === "EADDRINUSE" ? "\n  Port "+PORT+" is already in use. Second Brain may already be running: open http://localhost:"+PORT+"\n  To use another port: node app/server.js --port 4318\n" : e); process.exit(1); });
+load(); phone.start(); bots.start();
+try{ fs.writeFileSync(path.join(ROOT, "server.pid"), String(process.pid)); }catch(e){}
+const openBrowser = url => { const c = process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]]; try{ spawn(c[0], c[1], {stdio:"ignore", detached:true}).on("error", () => {}).unref(); }catch(e){} };
+server.on("error", e => { if(e.code === "EADDRINUSE" && args.includes("--open")) openBrowser("http://localhost:"+PORT); console.error(e.code === "EADDRINUSE" ? "\n  Second Brain is already running on this computer (probably in the background). Open http://localhost:"+PORT+"\n  To stop it, run stop.cmd.\n" : e); process.exit(1); });
 server.listen(PORT, "127.0.0.1", () => { const url = "http://localhost:"+PORT;
   console.log("\n  Second Brain is running.\n\n  Open:    "+url+"\n  Record:  "+ROOT+"  ("+entries.size+" entries)\n\n  Leave this window open while you use it. Close it, or press Ctrl+C, to stop.\n");
-  if(args.includes("--open")){ const c = process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]]; try{ spawn(c[0], c[1], {stdio:"ignore", detached:true}).on("error", () => {}).unref(); }catch(e){} } });
+  if(args.includes("--open")) openBrowser(url); });
