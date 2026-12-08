@@ -33,8 +33,9 @@ module.exports = function telegram({settings, save, addEntry, label, hooks}){ ho
     if(m.video) await grab(m.video.file_id, m.video.file_name || "video-"+m.message_id+".mp4", m.video.mime_type, m.video.file_size);
     if(m.video_note) await grab(m.video_note.file_id, "video-note-"+m.message_id+".mp4", "video/mp4", m.video_note.file_size);
     if(!text && !files.length) return say(chat, notes.length ? "Not saved: "+notes.join("; ")+"." : "I can save text, photos, files and voice notes. That message had none of those.");
-    const e = addEntry({text, files}, {when:new Date((m.date || Date.now()/1000)*1000), via:"telegram"});
-    return say(chat, "Saved · "+label(e)+(notes.length ? "\nNot attached: "+notes.join("; ")+"." : "")); }
+    if(m.voice && !text) notes.push("the voice note is kept as audio; it is not transcribed, so it cannot be sorted by what you said");
+    const e = addEntry({text, files, tags:m.voice ? ["voice"] : []}, {when:new Date((m.date || Date.now()/1000)*1000), via:"telegram"});
+    return say(chat, "Saved · "+label(e)+(notes.length ? "\nNote: "+notes.join("; ")+"." : "")); }
 
   async function loop(my){ status = "connecting"; let wait = 1000;
     while(my === gen && tg()){
@@ -45,10 +46,10 @@ module.exports = function telegram({settings, save, addEntry, label, hooks}){ ho
         status = e.status === 409 ? "another program is already reading this bot" : "cannot reach Telegram, trying again"; await sleep(wait); wait = Math.min(wait*2, 60000); } } }
 
   return {
-    start(){ if(tg() && tg().token){ gen++; loop(gen); } },
+    start(){ if(tg() && tg().token){ gen++; loop(gen); if(hooks.menu) call("setMyCommands", {commands:hooks.menu}).catch(() => {}); } },
     async connect(token){ token = String(token || "").trim(); if(!/^\d{5,}:[\w-]{30,}$/.test(token)) throw new Error("That does not look like a bot token. It is the long code @BotFather gives you, like 123456:ABC...");
       let me; try{ me = await call("getMe", {}, 15000, token); }catch(e){ throw new Error(e.status === 401 || e.status === 404 ? "Telegram does not know that token. Copy it again from @BotFather." : "Could not reach Telegram to check the token."); }
-      settings.telegram = {token, bot:me.username || "", pairCode:String(100000+Math.floor(Math.random()*900000)), offset:0}; save(); gen++; loop(gen); },
+      settings.telegram = {token, bot:me.username || "", pairCode:String(100000+Math.floor(Math.random()*900000)), offset:0}; save(); gen++; loop(gen); if(hooks.menu) call("setMyCommands", {commands:hooks.menu}).catch(() => {}); },
     disconnect(){ gen++; delete settings.telegram; save(); status = "off"; },
     notify(text, buttons){ const t = tg(); return t && t.chatId ? say(t.chatId, text, buttons) : Promise.resolve(null); },
     info(){ const t = tg(); return t ? {configured:true, bot:t.bot, paired:!!t.chatId, pairCode:t.chatId ? undefined : t.pairCode, status} : {configured:false}; }

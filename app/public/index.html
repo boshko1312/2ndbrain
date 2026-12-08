@@ -277,13 +277,15 @@ let sortTimer = 0;
 async function drawSort(info){ const b = $("#sortBody"); clearTimeout(sortTimer); if(!info){ try{ info = (await api("GET", "/api/settings")).claude; }catch(e){ return; } } b.textContent = "";
   const btn = (t, body, cls) => { const x = el("button", "btn"+(cls || ""), t); x.type = "button"; x.onclick = async () => { x.disabled = true; try{ drawSort((await api("POST", "/api/settings/claude", body)).claude); }catch(e){ say(e.message, true); } }; return x; };
   $("#sortBtn").textContent = info.on ? "Sorting ✓" : "Sorting";
+  const tester = () => { const t = el("button", "btn", "Test Claude"), out = el("p", "hint"); t.type = "button"; t.onclick = async () => { t.disabled = true; out.textContent = "Asking Claude Code on this computer… this can take up to a minute."; try{ const r = (await api("POST", "/api/settings/claude", {test:true})).test; out.textContent = r.ok ? "Claude answered in "+(r.ms/1000).toFixed(1)+" seconds. It works." : "It did not work: "+r.error; }catch(e){ out.textContent = e.message; } t.disabled = false; }; return [t, out]; };
   if(!info.on){ b.append(el("p", "", "Right now entries are sorted by rules on this computer. Nothing leaves it, but short notes and screenshots often stay unsorted."),
       el("p", "", "Sort with Claude instead: every new entry, screenshots included, is read by Claude and sorted properly. It runs through the Claude Code program on this computer, so it uses your Claude subscription, not an API key."),
-      el("p", "hint", "With this on, the text and images of each entry are sent to Anthropic, and each entry counts toward your subscription's usage. Claude Code must be installed and signed in on this computer."), btn("Sort with Claude", {on:true}, " pri")); return; }
+      el("p", "hint", "With this on, the text and images of each entry are sent to Anthropic, and each entry counts toward your subscription's usage. Claude Code must be installed and signed in on this computer."), btn("Sort with Claude", {on:true}, " pri"), ...tester()); return; }
   b.append(el("p", "", "Sorting with Claude is on (model: "+info.model+"). "+(info.waiting ? info.waiting+" waiting to be sorted." : "Nothing waiting.")+" "+info.sorted+" sorted since the app started."));
   if(info.error) b.append(el("p", "", (info.paused ? "Paused after three failures. " : "Last problem: ")+info.error));
   if(info.paused) b.append(btn("Try again", {all:true}, " pri")); else if(info.unsorted > info.waiting) b.append(btn("Sort the "+(info.unsorted-info.waiting)+" older entries too", {all:true}));
-  b.append(btn("Turn off", {on:false})); if(!$("#sorting").hidden) sortTimer = setTimeout(() => drawSort(), 4000); }
+  const wh = el("select"); wh.setAttribute("aria-label", "When to use Claude"); wh.style.cssText = "border:0;border-radius:9px;background:var(--bg3);padding:8px 10px;font-size:14px;margin:6px 8px 0 0"; wh.append(new Option("Use Claude only when the rules are unsure, and for images", "unsure", false, info.when !== "always"), new Option("Use Claude for every entry", "always", false, info.when === "always")); wh.onchange = async () => { try{ drawSort((await api("POST", "/api/settings/claude", {when:wh.value})).claude); }catch(e){ say(e.message, true); } }; b.append(wh);
+  b.append(btn("Turn off", {on:false}), ...tester()); if(!$("#sorting").hidden) sortTimer = setTimeout(() => drawSort(), 4000); }
 
 /* ------------------------------------------------ phone */
 let phoneTimer = 0;

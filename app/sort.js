@@ -2,7 +2,7 @@
 /* The sorter: decides what a dumped entry is, which area of life it belongs to, which project, and its tags.
    It runs on this computer with no model: rules for what kind of thing it is, word lists for the area,
    and it learns projects and areas from every entry the person has sorted or corrected themselves.
-   sort(text, files, entries) -> {type, area, project, tags}. A model can replace this function later. */
+   sort(text, files, entries, extraProjectNames) -> {type, area, project, tags, sure}. A model can replace this function later. */
 
 const AREA_WORDS = {
   "Work":             "client clients meeting meetings invoice invoices deadline boss customer customers shopify store order orders sales marketing launch product products revenue business contract pricing ads campaign supplier suppliers shipping ecommerce conversion landing funnel b2b pitch proposal",
@@ -45,14 +45,14 @@ function projectOf(text, ws, L, names){ const t = " "+norm(text).replace(/[^a-z0
 
 function areaOf(ws, L){ const s = new Map(); for(const [a, set] of AREA_SETS){ let k = 0; for(const w of ws) if(set.has(w)) k++; if(k) s.set(a, k); }
   for(const [a, d] of L.area){ let k = 0; for(const w of ws){ const f = d.tf.get(w); if(f) k += 1.5*f/d.n*Math.min(1, Math.log(1+L.n/(L.df.get(w) || 1))); } if(k) s.set(a, (s.get(a) || 0)+k); }
-  return s.size ? top(s) : "Unsorted"; }
+  if(!s.size) return ["Unsorted", 0]; const a = top(s); return [a, s.get(a)]; }      // the area and how strong the evidence for it is
 
-function sort(text, files, entries){ const ws = [...new Set(tokens(text))], L = learn(entries), names = [...new Set(entries.map(e => e.project).filter(Boolean))];
+function sort(text, files, entries, extra){ const ws = [...new Set(tokens(text))], L = learn(entries), names = [...new Set(entries.map(e => e.project).filter(Boolean).concat(extra || []))], A = areaOf(ws, L);
   const tags = new Set((String(text || "").match(/(^|\s)#([a-zA-Z0-9_À-ɏ-]{2,40})/g) || []).map(x => x.trim().slice(1).toLowerCase()));
   const known = new Set(); for(const e of entries) for(const g of e.tags || []) known.add(g); for(const w of ws) if(known.has(w)) tags.add(w);      // a word that is already one of your tags becomes a tag here too
   const hasImg = (files || []).some(f => /^image\//.test(f.mime || "")); if(hasImg) tags.add("screenshot"); if(/https?:\/\//.test(text || "")) tags.add("link");
   const project = projectOf(text, ws, L, names);
-  const area = project && L.proj.has(project) ? top(L.proj.get(project).areas) : project ? (() => { const m = new Map(); for(const e of entries) if(e.project === project) m.set(e.area, (m.get(e.area) || 0)+1); return m.size ? top(m) : areaOf(ws, L); })() : areaOf(ws, L);
-  return {type:typeOf(text, files), area, project, tags:[...tags].slice(0, 20)}; }
+  const area = project && L.proj.has(project) ? top(L.proj.get(project).areas) : project ? (() => { const m = new Map(); for(const e of entries) if(e.project === project) m.set(e.area, (m.get(e.area) || 0)+1); return m.size ? top(m) : A[0]; })() : A[0];
+  return {type:typeOf(text, files), area, project, tags:[...tags].slice(0, 20), sure:!!project || A[1] >= 2}; }      // sure: a project was recognised, or two or more words point at the same area
 
 module.exports = { sort };

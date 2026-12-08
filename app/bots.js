@@ -12,7 +12,7 @@
 const fs = require("fs"), path = require("path"), { spawn } = require("child_process");
 const { exec, ask } = require("./claude");
 
-module.exports = function bots({root, settings, save, entries, addEntry, notify, markDone, extra}){
+module.exports = function bots({root, settings, save, entries, addEntry, notify, markDone, extra, base, folders}){
   const FILE = path.join(root, "jobs.json");
   let st = {jobs:[], seq:0, day:"", ran:0, lastBrief:"", planned:{}, capTold:""}; try{ Object.assign(st, JSON.parse(fs.readFileSync(FILE, "utf8"))); }catch(e){}
   const persist = () => { fs.writeFileSync(FILE+".tmp", JSON.stringify(st)); fs.renameSync(FILE+".tmp", FILE); };
@@ -94,7 +94,7 @@ module.exports = function bots({root, settings, save, entries, addEntry, notify,
     pump(); }
 
   /* ---- Telegram */
-  const HELP = "Anything you send is saved and sorted. Commands:\n/open  what is open\n/done 2  close number 2 from that list\n/chats  Claude Code chats that have gone quiet\n/brief  the daily summary now\n/bots  what the bots are doing\n/do Project: task  give a bot a task\n/pause and /resume  stop and start the bots";
+  const HELP = "Anything you send is saved and sorted. Commands:\n/open  what is open\n/done 2  close number 2 from that list\n/find words  search your record\n/brief  the daily summary now\n/chats  Claude Code chats that have gone quiet\n/projects  your projects\n/bot Name ask  switch a project's bots on (or auto, off)\n/do Project: task  give a bot a task\n/bots  what the bots are doing\n/grok topic  prepare a research request for Grok\n/status  is everything running\n/pause and /resume  stop and start the bots";
   async function command(text){ const m = /^\/(\w+)(?:@\w+)?\s*([\s\S]*)$/.exec(text); if(!m) return null; const c = m[1].toLowerCase(), arg = m[2].trim();
     if(c === "help" || c === "start") return HELP; if(c === "brief") return brief();
     if(c === "open"){ lastOpen = openItems().slice(0, 20); return lastOpen.length ? "Open:\n"+lastOpen.map((e, k) => (k+1)+". "+first(e.text, 80)+(e.project ? " ("+e.project+")" : "")).join("\n")+"\n\n/done N closes one." : "Nothing open."; }
@@ -113,11 +113,12 @@ module.exports = function bots({root, settings, save, entries, addEntry, notify,
 
   /* ---- the page */
   function setProject(name, dir, mode){ name = String(name || "").trim(); if(!name) throw new Error("Which project?"); dir = String(dir || "").trim(); mode = ["off", "ask", "auto"].includes(mode) ? mode : "off";
-    if(mode !== "off"){ if(!path.isAbsolute(dir)) throw new Error("Give the full path of the project folder, like D:\\projects\\store."); const full = path.resolve(dir); let ok = false; try{ ok = fs.statSync(full).isDirectory(); }catch(e){}
+    if(mode !== "off" && !dir && base){ const guess = path.join(base, name); try{ if(fs.statSync(guess).isDirectory()) dir = guess; }catch(e){} }      // a project named like a folder beside the app uses that folder
+    if(mode !== "off"){ if(!dir) throw new Error('There is no folder called "'+name+'" in '+(base || "the projects folder")+". Create it, or set the folder under Bots on the Second Brain page."); if(!path.isAbsolute(dir)) throw new Error("Give the full path of the project folder, like D:\\projects\\store."); const full = path.resolve(dir); let ok = false; try{ ok = fs.statSync(full).isDirectory(); }catch(e){}
       if(!ok) throw new Error("That folder does not exist: "+full); if(full.split(path.sep).filter(Boolean).length < 2) throw new Error("Choose a project folder, not a whole drive."); if(full === root || root.startsWith(full+path.sep) || full.startsWith(root+path.sep)) throw new Error("That folder holds your record. Choose the project's own folder."); dir = full; }
     cfg().projects[name] = {dir, mode}; save(); }
-  function info(){ const names = new Set(Object.keys(cfg().projects)); for(const e of entries.values()) if(e.project) names.add(e.project);
-    return {paused:!!cfg().paused, cap:cfg().cap, hour:cfg().hour, ran:st.day === today() ? st.ran : 0, running:running ? running.id : "", projects:[...names].sort().map(n => Object.assign({name:n, dir:"", mode:"off"}, cfg().projects[n])), jobs:st.jobs.slice(-25).reverse().map(j => ({id:j.id, project:j.project, task:j.task, status:j.status, from:j.from, summary:j.summary || "", needs:j.needs || "", branch:j.branch || "", files:j.files || 0, created:j.created}))}; }
+  function info(){ const names = new Set(Object.keys(cfg().projects)); for(const e of entries.values()) if(e.project) names.add(e.project); if(folders) for(const f of folders()) if(![...names].some(n => n.toLowerCase() === f.toLowerCase())) names.add(f);
+    return {paused:!!cfg().paused, cap:cfg().cap, hour:cfg().hour, ran:st.day === today() ? st.ran : 0, running:running ? running.id : "", projects:[...names].sort().map(n => Object.assign({name:n, dir:"", mode:"off", folder:!!(folders && folders().some(f => f.toLowerCase() === n.toLowerCase()))}, cfg().projects[n])), jobs:st.jobs.slice(-25).reverse().map(j => ({id:j.id, project:j.project, task:j.task, status:j.status, from:j.from, summary:j.summary || "", needs:j.needs || "", branch:j.branch || "", files:j.files || 0, created:j.created}))}; }
   function set(o){ const b = cfg(); if(o.paused !== undefined) b.paused = !!o.paused; if(o.cap !== undefined) b.cap = Math.max(0, Math.min(50, Math.round(+o.cap) || 0)); if(o.hour !== undefined) b.hour = Math.max(0, Math.min(23, Math.round(+o.hour) || 0)); save(); if(!b.paused) setTimeout(pump, 50); }
   async function recover(){ for(const j of st.jobs) if(j.status === "running"){ const p = cfg().projects[j.project];      // the app was closed in the middle of a run: put the folder back and say so
       if(j.branch && p && p.dir && fs.existsSync(p.dir) && (await git(p.dir, ["rev-parse", "--abbrev-ref", "HEAD"])).out === j.branch){ await git(p.dir, ["add", "-A"]); await git(p.dir, ["-c", "user.name=Second Brain bot", "-c", "user.email=bot@localhost", "commit", "-q", "-m", "bot: "+first(j.task, 60)+" (unfinished)"]); await git(p.dir, ["checkout", j.orig]); }

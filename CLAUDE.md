@@ -1,0 +1,62 @@
+# Second Brain
+
+A local, private "dump box" for one person. They send text, screenshots, files and voice notes from a
+Telegram bot or a local web page; the app saves each one to a dated record on their own disk, sorts it,
+and keeps their projects moving with unattended Claude Code runs.
+
+## Layout
+
+- `app/server.js`: dependency-free Node server (Node 18+), bound to 127.0.0.1:4317. Owns the record, the
+  HTTP API and the wiring between the modules below.
+- `app/sort.js`: rule-based sorter (kind, area, project, tags). Learns from entries the person sorted or
+  corrected themselves. Returns `sure`; Claude is only asked when it is not, or when there is an image.
+- `app/claude.js`: runs `claude -p` (Claude Code, non-interactive) so everything uses the subscription
+  signed in on the computer. Never an API key: `ANTHROPIC_API_KEY` is stripped from the child's environment.
+- `app/telegram.js`: the phone bot, by long polling. One paired chat only.
+- `app/bots.js`: jobs, the runner, the daily planner, the daily brief, most Telegram commands.
+- `app/chats.js`: reads Claude Code session files under `~/.claude/projects` and reports chats gone quiet.
+- `app/public/index.html`: the local page (dump box, feed, Open list, Chats, Bots, Sorting, Phone panels).
+- `app/field/`: the particle view. Served at `/field` with the real record; `node app/build-demo.js`
+  rebuilds the example-data demo in `artifacts/second-brain-os.html`.
+- `start.cmd`, `stop.cmd`, `autostart-on.cmd`, `autostart-off.cmd`: Windows launchers.
+
+## Where data lives
+
+The record is a folder next to the repository (`../2ndbrain-record`, or `--dir`), never inside it:
+`log/YYYY-MM.jsonl` (append-only events: add, edit, delete), `files/` (attachments), `settings.json`
+(bot token, switches), `jobs.json`, `chats.json`. Project folders sit beside the app in the same parent
+folder; each sub-folder there counts as a project.
+
+## Rules that must keep holding
+
+- No dependencies and no build step for the app. Plain Node and one HTML file.
+- Nothing private goes in the repository. No tokens, no record data, no real project names in tests.
+- The server listens on localhost only, checks the Host header, and refuses writes without the `X-2B` header.
+- The log is append-only. Edits are new events. Delete removes an entry's lines and files and leaves a
+  tombstone.
+- A bot gets file tools only (Read, Glob, Grep, Edit, Write): no shell, no network. In a git folder it
+  works on its own `bot/...` branch; the app commits there and returns the folder to the owner's branch.
+  Nothing is merged or pushed. A folder with uncommitted changes is left alone. No git means read-only.
+- Text shown to the person: plain words, no jargon, and say what was done.
+
+## Who does what
+
+- Rules (`sort.js`): every entry, free, instant.
+- Claude via `claude -p`: sorting when the rules are unsure and for images (haiku), reading where a chat
+  stands (haiku), the daily planner (sonnet), project bots (Claude Code's default model). All of it
+  counts against the subscription's usage limits, so keep calls few and small.
+- Grok: not called by this app. The person forwards research requests made by `/grok` to their own Grok
+  bot and forwards its answer back; an entry starting with `BRIEF · title` and `Project:` / `Area:` /
+  `Tags:` lines is filed by that header with no model call.
+- The daily brief, `/open`, `/find`, `/status`, `/chats`, reminders: plain code, no model.
+
+## Working on it
+
+- Run: `node app/server.js --port 4317 --dir <record folder>`.
+- There is no test suite in the repo. Test with a throwaway `--dir`, and stand-ins set by environment
+  variables: `SECONDBRAIN_CLAUDE_CMD` (a fake `claude`), `SECONDBRAIN_TELEGRAM_API` (a fake Telegram),
+  `SECONDBRAIN_CLAUDE_DIR` (session files), `SECONDBRAIN_BASE` (the projects folder).
+- Lines in `app/*.js` are long single statements. Never put a `//` comment in the middle of a line.
+  Run `node --check` on every file you touch.
+- Untested on real Windows, real Telegram and real Claude Code at the time of writing: treat reports
+  from the person's machine as the source of truth.
