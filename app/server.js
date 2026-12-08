@@ -32,7 +32,7 @@ const newId = d => d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(
 
 function apply(ev, logFile){
   if(ev.op === "add"){ entries.set(ev.id, {id:ev.id, ts:ev.ts, type:ev.type, text:ev.text || "", project:ev.project || "", area:ev.area || "Unsorted", tags:ev.tags || [], files:ev.files || [], auto:ev.auto || [], done:!!ev.done, via:ev.via || "", summary:"", sortedBy:"", logs:new Set([logFile])}); }
-  else if(ev.op === "edit"){ const e = entries.get(ev.id); if(e){ Object.assign(e, ev.set); if(ev.by !== "sorter" && Object.keys(ev.set).some(k => k !== "done" && k !== "auto")) e.edited = ev.ts; e.logs.add(logFile); } }
+  else if(ev.op === "edit"){ const e = entries.get(ev.id); if(e){ Object.assign(e, ev.set); if(!ev.by && Object.keys(ev.set).some(k => k !== "done" && k !== "auto")) e.edited = ev.ts; e.logs.add(logFile); } }
   else if(ev.op === "delete") entries.delete(ev.id);
 }
 function load(){ let bad = 0;
@@ -76,6 +76,7 @@ function addEntry(b, opt){ opt = opt || {}; const now = opt.when && opt.when < n
   o.area = AREAS.includes(b.area) ? b.area : (auto.push("area"), g.area);
   o.tags = [...new Set(fields({tags:b.tags || []}, true).tags.concat(g.tags))].slice(0, 20);
   append(Object.assign({op:"add", id, ts:now.toISOString()}, o, {files, auto, via:opt.via || "capture"}));
+  if(files.some(isSound)) hear.add(id);
   if(auto.length && (smart.always() || !g.sure || files.some(f => INLINE.has(f.mime)))) smart.add(id);      // Claude is asked only when the rules are unsure or there is an image to read, unless set to every entry
   return pub(entries.get(id)); }
 function resort(){ let n = 0;                               // after a correction, entries that were sorted automatically are sorted again with what was just learned
@@ -104,7 +105,7 @@ const line1 = (t, n) => { t = String(t || "").split("\n").map(x => x.trim()).fin
 async function extraCommand(text){ const m = /^\/(status|find|projects|bot|grok)(?:@\w+)?\s*([\s\S]*)$/i.exec(text); if(!m) return null; const c = m[1].toLowerCase(), arg = m[2].trim();      // the phone-side commands that need more than one part of the app
   if(c === "status"){ const s = smart.info(), b = bots.info(), ch = chats.info();
     return ["Second Brain status", "Entries: "+entries.size, "Sorting: "+(s.on ? "Claude ("+s.model+", "+(s.when === "always" ? "every entry" : "only when the rules are unsure")+") · "+s.sorted+" sorted since start"+(s.paused ? "\n  PAUSED, tries again within the hour: "+s.error : s.error ? "\n  last problem: "+s.error : "") : "rules only (Claude is off)"),
-      "Bots: "+(b.paused ? "paused" : b.running ? "working" : "idle")+" · "+b.ran+" of "+b.cap+" runs today · on for "+(b.projects.filter(p => p.mode !== "off" && p.dir).map(p => p.name).join(", ") || "no project yet"), "Chats: "+(ch.found ? ch.total+" found, "+ch.stuck+" gone quiet" : "none found on this computer"), "Brief: every day at "+String(b.hour).padStart(2, "0")+":00"].join("\n"); }
+      "Bots: "+(b.paused ? "paused" : b.running ? "working" : "idle")+" · "+b.ran+" of "+b.cap+" runs today · on for "+(b.projects.filter(p => p.mode !== "off" && p.dir).map(p => p.name).join(", ") || "no project yet"), "Chats: "+(ch.found ? ch.total+" found, "+ch.stuck+" gone quiet" : "none found on this computer"), (v => "Voice notes: "+(v.ready === false ? "not available · "+v.problem : (v.ready ? "written out on this computer" : "checking")+" (model "+v.model+") · "+v.done+" done"+(v.waiting ? ", "+v.waiting+" waiting" : "")+(v.problem && v.ready !== false ? "\n  last problem: "+v.problem : "")))(hear.info()), "Brief: every day at "+String(b.hour).padStart(2, "0")+":00"].join("\n"); }
   if(c === "find"){ const words = arg.toLowerCase().split(/\s+/).filter(Boolean); if(!words.length) return "Write it as: /find words to look for";
     const hits = [...entries.values()].filter(e => { const h = (e.text+" "+e.summary+" "+e.project+" "+e.area+" "+e.tags.join(" ")+" "+e.files.map(f => f.name).join(" ")).toLowerCase(); return words.every(w => h.includes(w)); }).sort((a, b) => a.ts < b.ts ? 1 : -1);
     return hits.length ? hits.length+(hits.length === 1 ? " entry" : " entries")+" for \""+arg+"\""+(hits.length > 6 ? ", newest 6" : "")+":\n"+hits.slice(0, 6).map(e => "• "+new Date(e.ts).toLocaleDateString(undefined, {day:"numeric", month:"short"})+(e.project ? " · "+e.project : "")+" · "+(line1(e.text, 110) || e.summary || (e.files[0] && e.files[0].name) || "")).join("\n") : "Nothing in your record matches \""+arg+"\"."; }
@@ -117,7 +118,23 @@ async function extraCommand(text){ const m = /^\/(status|find|projects|bot|grok)
   return "Forward the message below to your Grok bot. Forward its answer back to me and it files itself.\n\n———\nResearch request from my Second Brain.\n\nTopic: "+arg+(have.length ? "\n\nWhat I already have on this:\n"+have.join("\n") : "")+
     "\n\nAnswer in exactly this form:\nBRIEF · <a short title>\nProject: "+(g.project || "<project name, or none>")+"\nArea: "+(g.area !== "Unsorted" ? g.area : "<one of: "+AREAS.slice(0, -1).join(", ")+">")+"\nTags: <two to four words, comma separated>\n\n<What it is, in two lines. What is true and what is not, with sources. Why it matters to me. What I could do with it.>"; }
 Object.assign(hooks, {command:async t => chats.command(t) || (await extraCommand(t)) || bots.command(t), button:bots.button, reply:bots.reply,
+  hears:() => hear.on(),
   menu:[["open", "What is open"], ["done", "Close one: /done 2"], ["brief", "The daily summary now"], ["find", "Search your record: /find words"], ["chats", "Claude Code chats gone quiet"], ["do", "Give a bot a task: /do Project: task"], ["bots", "What the bots are doing"], ["projects", "Your projects"], ["bot", "Switch a project's bots: /bot Name ask"], ["grok", "Prepare a research request for Grok"], ["status", "Is everything running"], ["pause", "Stop the bots"], ["resume", "Start the bots again"]].map(x => ({command:x[0], description:x[1]}))});
+
+/* ---------------------------------------------------------------- voice: what is said in a voice note, audio file or short video becomes the entry's text */
+const isSound = f => /^(audio|video)\//.test(f.mime || "") || /\.(ogg|oga|opus|mp3|m4a|wav|flac|mp4|mov|webm)$/i.test(f.name || "");
+const hear = (() => { const V = require("./voice"), queue = []; let busy = false, ready = null, problem = "", done = 0;
+  V.check().then(r => { ready = r.ok; if(!r.ok) problem = r.error; });
+  async function work(){ if(busy) return; busy = true;
+    while(queue.length && ready !== false){ const id = queue.shift(), e = entries.get(id), f = e && e.files.find(isSound); if(!f) continue;
+      try{ const r = await V.transcribe(path.join(ROOT, f.file), (settings.voice || {}).model), said = str(r.text, 20000).trim(), cur = entries.get(id); if(!cur) continue; ready = true; problem = "";
+        if(!said){ if(cur.via === "telegram") phone.notify("🎙 I could not make out any words in that one. It is saved as audio."); continue; }
+        const text = cur.text ? cur.text+"\n\n"+said : said, g = sort(text, cur.files, [...entries.values()].filter(x => x !== cur), folderProjects()), set = {text}; for(const k of cur.auto) if(g[k] !== cur[k]) set[k] = g[k]; set.tags = [...new Set(cur.tags.concat(g.tags))].slice(0, 20);
+        append({op:"edit", id, ts:new Date().toISOString(), set, by:"voice"}); done++; if(cur.auto.length && (smart.always() || !g.sure)) smart.add(id);
+        if(cur.via === "telegram") phone.notify("🎙 Heard: "+(said.length > 600 ? said.slice(0, 599)+"…" : said)+"\n\nSaved · "+label(entries.get(id))); }
+      catch(x){ problem = x.message; if(/not found|not installed/i.test(x.message)) ready = false; const cur = entries.get(id); if(cur && cur.via === "telegram") phone.notify("🎙 I could not write out that recording. It is saved as audio.\nReason: "+x.message.slice(0, 200)); } }
+    busy = false; }
+  return { add(id){ if(ready !== false){ queue.push(id); work(); } }, on(){ return ready !== false; }, info(){ return {ready, problem, waiting:queue.length+(busy ? 1 : 0), done, model:(settings.voice || {}).model || "small"}; } }; })();
 
 /* ---------------------------------------------------------------- sorting with Claude, on the subscription signed in to Claude Code on this computer */
 const smart = (() => { const { ask, exec } = require("./claude"), queue = []; let busy = false, fails = 0, last = "", done = 0, pausedAt = 0;

@@ -21,7 +21,7 @@ const tokens = s => (norm(s).match(/[a-z0-9À-ɏ][a-z0-9À-ɏ'-]{2,}/g) || []).f
 
 function typeOf(text, files){ const t = norm(text).trim(), first = t.split("\n")[0];
   if(!t) return "note";
-  if(/^(todo|to do|to-do|task)\b[:\- ]/.test(first) || /^[-*] ?\[ ?\]/.test(first) || /^(need to|have to|must|remember to|don't forget|dont forget|buy|call|email|send|fix|book|pay|order|renew|cancel|schedule|finish|check|ask)\b/.test(first)) return "todo";
+  if(/^(todo|to do|to-do|task)\b[:\- ]/.test(first) || /^[-*] ?\[ ?\]/.test(first) || /^(need to|i need to|we need to|have to|i have to|must|i must|remind me to|remember to|don't forget|dont forget|buy|call|email|send|fix|book|pay|order|renew|cancel|schedule|finish|check|ask)\b/.test(first)) return "todo";
   if(/^(decided|decision|going with|we will go with|i will go with|final:|settled)\b/.test(first) || /\b(decided to|i've decided|ive decided|going with)\b/.test(t)) return "decision";
   if(/^(idea|what if|how about|could we|we could|imagine|concept)\b/.test(first) || /\bwhat if\b/.test(t)) return "idea";
   if(/\?\s*$/.test(first) || /^(why|how|what|when|where|who|which|should|can|could|does|do|is|are|will)\b.*\?/.test(t)) return "question";

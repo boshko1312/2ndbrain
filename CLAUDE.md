@@ -14,6 +14,8 @@ and keeps their projects moving with unattended Claude Code runs.
   signed in on the computer. Never an API key: `ANTHROPIC_API_KEY` is stripped from the child's environment.
 - `app/telegram.js`: the phone bot, by long polling. One paired chat only.
 - `app/bots.js`: jobs, the runner, the daily planner, the daily brief, most Telegram commands.
+- `app/voice.js` + `app/transcribe.py`: speech to text with the `faster-whisper` Python package on the
+  computer (optional; the only Python in the project). Voice notes, audio and video get their words as text.
 - `app/chats.js`: reads Claude Code session files under `~/.claude/projects` and reports chats gone quiet.
 - `app/public/index.html`: the local page (dump box, feed, Open list, Chats, Bots, Sorting, Phone panels).
 - `app/field/`: the particle view. Served at `/field` with the real record; `node app/build-demo.js`
@@ -48,6 +50,7 @@ folder; each sub-folder there counts as a project.
 - Grok: not called by this app. The person forwards research requests made by `/grok` to their own Grok
   bot and forwards its answer back; an entry starting with `BRIEF · title` and `Project:` / `Area:` /
   `Tags:` lines is filed by that header with no model call.
+- Voice: local `faster-whisper`, no model service.
 - The daily brief, `/open`, `/find`, `/status`, `/chats`, reminders: plain code, no model.
 
 ## Working on it

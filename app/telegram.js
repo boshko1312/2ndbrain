@@ -33,8 +33,8 @@ module.exports = function telegram({settings, save, addEntry, label, hooks}){ ho
     if(m.video) await grab(m.video.file_id, m.video.file_name || "video-"+m.message_id+".mp4", m.video.mime_type, m.video.file_size);
     if(m.video_note) await grab(m.video_note.file_id, "video-note-"+m.message_id+".mp4", "video/mp4", m.video_note.file_size);
     if(!text && !files.length) return say(chat, notes.length ? "Not saved: "+notes.join("; ")+"." : "I can save text, photos, files and voice notes. That message had none of those.");
-    if(m.voice && !text) notes.push("the voice note is kept as audio; it is not transcribed, so it cannot be sorted by what you said");
-    const e = addEntry({text, files, tags:m.voice ? ["voice"] : []}, {when:new Date((m.date || Date.now()/1000)*1000), via:"telegram"});
+    const sound = m.voice || m.audio || m.video || m.video_note; if(sound) notes.push(hooks.hears && hooks.hears() ? "I am writing out what is said in it; a second message follows" : "it is kept as a recording; what is said in it is not written out on this computer");
+    const e = addEntry({text, files, tags:m.voice || m.video_note ? ["voice"] : []}, {when:new Date((m.date || Date.now()/1000)*1000), via:"telegram"});
     return say(chat, "Saved · "+label(e)+(notes.length ? "\nNote: "+notes.join("; ")+"." : "")); }
 
   async function loop(my){ status = "connecting"; let wait = 1000;
