@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boardroom · B · Ledger</title>
+<style>
+:root{--bg:#000;--bg2:#1c1c1e;--bg3:#2c2c2e;--fill:rgba(120,120,128,.28);--fill2:rgba(120,120,128,.18);--line:rgba(84,84,88,.6);--ink:#fff;--ink-2:rgba(235,235,245,.72);--ink-3:rgba(235,235,245,.48);--accent:#00fbc5;--warn:#ffd60a;--bad:#ff453a;--text:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","Helvetica Neue",system-ui,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 var(--text);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mockstate{position:fixed;right:12px;bottom:12px;z-index:50;display:flex;gap:4px;align-items:center;background:#111;border:1px dashed #555;border-radius:12px;padding:5px 6px;font-size:12px}
+.mockstate span{color:#888;padding:0 6px}.mockstate button{padding:5px 9px;border-radius:8px;color:#aaa}.mockstate button[aria-pressed=true]{background:#333;color:#fff}
+#toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);background:var(--bg3);border-radius:999px;padding:9px 10px 9px 18px;z-index:60;font-size:14px;box-shadow:0 8px 30px #000}
+#toast button{color:var(--accent);font-weight:650;margin-left:8px;padding:4px 10px}
+.fresh{font-size:12.5px;color:var(--ink-3);display:inline-flex;align-items:center;gap:7px}
+.fresh i{width:8px;height:8px;border-radius:50%;background:#30d158;box-shadow:0 0 8px #30d158}
+.banner{display:none;margin:0 0 10px;padding:10px 14px;border-radius:12px;font-size:14px}
+body[data-state=stale] .banner.stale{display:block;background:rgba(255,214,10,.14);border:1px solid rgba(255,214,10,.35)}
+body[data-state=lost] .banner.lost{display:block;background:rgba(255,69,58,.14);border:1px solid rgba(255,69,58,.4)}
+body[data-state=stale] .fresh i{background:#ffd60a;box-shadow:none}body[data-state=lost] .fresh i{background:#ff453a;box-shadow:none}
+body[data-state=lost] main,body[data-state=stale] main{filter:saturate(.35)}
+.only-empty,.only-loading{display:none}
+body[data-state=empty] .only-empty{display:flex}body[data-state=empty] .not-empty{display:none!important}
+body[data-state=loading] .only-loading{display:block}body[data-state=loading] .not-loading{visibility:hidden}
+.sk{height:14px;border-radius:7px;background:linear-gradient(90deg,#222,#2e2e30,#222);background-size:200% 100%;animation:sk 1.2s linear infinite;margin:9px 0}
+@keyframes sk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+body{font-size:14px}
+.wrap{height:100vh;display:flex;flex-direction:column;padding:12px 22px 8px;max-width:1800px;margin:0 auto}
+header{display:flex;align-items:baseline;gap:18px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:8px}
+header h1{font-size:26px;margin:0;letter-spacing:-.02em;font-weight:700}
+.lede{font-size:15px;color:var(--ink-2)}.lede b{color:var(--ink)}
+header .fresh{margin-left:auto}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:0 28px}
+.col{display:flex;flex-direction:column;gap:14px;min-height:0}
+section{min-height:0;display:flex;flex-direction:column}
+h2{font-size:13px;margin:0 0 6px;padding-bottom:5px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:8px;font-weight:650}
+h2 small{color:var(--ink-3);font-weight:400;margin-left:auto;font-size:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{text-align:left;padding:4px 8px 4px 0;vertical-align:top;border-bottom:1px solid #1d1d1f;font-weight:400}
+th{font-size:11.5px;color:var(--ink-3)}
+.num{text-align:right;font-family:ui-monospace,"SF Mono",Consolas,monospace;font-size:12.5px;white-space:nowrap}
+.mut{color:var(--ink-3)}.v{font-weight:650;white-space:nowrap}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:1px;animation:b 1.6s infinite}@keyframes b{50%{opacity:.25}}
+#review table td{padding:1px 8px 2px 0;font-size:12.5px;line-height:1.35}#review th{padding:0 8px 2px 0}
+#review tr:hover td{background:#0e0e10}
+.acts{white-space:nowrap;text-align:right}.acts button{font-size:12px;color:var(--ink-3);padding:1px 5px;border-radius:5px}.acts button:hover{color:var(--ink);background:var(--fill)}
+#review tr .acts button{visibility:hidden}#review tr:hover .acts button,#review tr:focus-within .acts button{visibility:visible}
+.flag{font-size:11px;color:var(--warn);margin-left:6px}.star{color:var(--accent);margin-right:4px}
+.do button{font-size:12px;color:var(--accent);padding:0 6px}
+.ratio{display:inline-block;height:6px;border-radius:3px;vertical-align:1px}
+.foot{font-size:12.5px;color:var(--ink-3);padding-top:6px}.foot button{text-decoration:underline;color:var(--ink-2)}
+.empty{padding:18px 0;color:var(--ink-2)}
+@media (max-width:820px){.wrap{height:auto}main{display:block}.col{margin-bottom:18px}header{flex-wrap:wrap}.mockstate{left:8px;right:8px;overflow:auto}#review th:nth-child(3),#review td:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Boardroom</h1><span class="lede not-loading not-empty" id="lede"></span><span class="fresh"><i></i>Updated 20 seconds ago</span></header>
+<div class="banner stale"><b>This is old.</b> Second Brain was off from Tue 8 Dec 21:14 until 3 minutes ago. Chats from that time are being read again now; no bot ran and no brief was sent.</div>
+<div class="banner lost"><b>Lost contact with Second Brain 4 minutes ago.</b> What you see is from 15:16. It may have closed: run start.cmd on the PC.</div>
+<main>
+<div class="col">
+<section><h2>On the floor now <small>working this minute</small></h2><div class="only-loading"><div class="sk"></div><div class="sk"></div></div><table class="not-loading not-empty" id="floor"></table><div class="only-empty empty">Nobody is working right now. A chat you are talking to shows here within a minute.</div></section>
+<section><h2>At your door <small>oldest first</small></h2><div class="only-loading"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div><table class="not-loading not-empty" id="door"></table><div class="only-empty empty">Nothing is waiting on you.</div></section>
+<section><h2>Resources this week <small>what went in, what came out</small></h2><table class="not-loading not-empty" id="res"></table></section>
+</div>
+<section id="review"><h2>Performance review <small>every project, worst first · hover a row to act</small></h2><div class="only-loading"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div><table class="not-loading not-empty" id="rev"></table><div class="only-empty empty">No project folders found in D:\claude. Every folder there becomes a project on this board.</div><div class="foot not-empty">Parked (3): <span id="parked"></span> · <button>Open the drawer</button></div></section>
+</main></div>
+<script>
+/* made-up data for the Boardroom mockups: no real projects */
+const V = {
+  well:     {t:"Doing well",   c:"#30d158"},
+  ticking:  {t:"Ticking over", c:"#64d2ff"},
+  burning:  {t:"Burning",      c:"#ff453a"},
+  stuck:    {t:"Stuck",        c:"#ff9f0a"},
+  quiet:    {t:"Quiet",        c:"#a1a1aa"},
+  idle:     {t:"Idle",         c:"#6b6b70"},
+  unstaffed:{t:"Unstaffed",    c:"#55555b"}
+};
+/* name, verdict, reason, chat turns this week, bot runs this week, commits this week, finished chats this week, flags (f focus, w waiting on you, r at risk, n no git) */
+const P = [
+  ["Lantern","well","4 commits and a finished chat since Monday",61,2,4,1,"fw"],
+  ["Pixel Forge","well","Save system landed yesterday, 2 commits today",48,0,6,2,""],
+  ["Cobalt API","well","A bot finished 2 tasks; 3 commits this week",9,4,3,0,"f"],
+  ["Juniper","well","Logo work finished in a chat 2 days ago",22,0,1,2,"w"],
+  ["Tidepool","ticking","Busy today, nothing landed yet",18,0,0,0,""],
+  ["Northwind shop","well","3 commits this week",14,1,3,0,"r"],
+  ["Atlas notes","ticking","Two chats this week, still open",11,0,0,0,"n"],
+  ["Meridian","stuck","A chat has waited on you for 9 days",0,0,0,0,"w"],
+  ["Saffron","stuck","Cut off mid-work 4 days ago, nothing since",7,0,0,0,"w"],
+  ["Orchard CRM","stuck","You asked last, 4 days ago, no answer came",5,0,0,0,"wr"],
+  ["Quill","ticking","A bot proposed a task an hour ago",3,1,0,0,"w"],
+  ["Ridge","burning","96 chat turns this week, no commits, no finished chat",96,0,0,0,""],
+  ["Tandem","burning","4 bot runs and 31 turns, nothing landed",31,4,0,0,"r"],
+  ["Umbra game","burning","58 turns this week, one commit",58,0,1,0,""],
+  ["Vesper","quiet","Last touched 6 days ago",0,0,0,0,""],
+  ["Willow","quiet","Last touched 9 days ago",0,0,0,0,"n"],
+  ["Yarrow","quiet","Last touched 11 days ago",0,0,0,0,""],
+  ["Zephyr","idle","Nothing for 19 days",0,0,0,0,""],
+  ["Beacon","idle","Nothing for 26 days",0,0,0,0,"r"],
+  ["Cinder","idle","Nothing for 33 days",0,0,0,0,"n"],
+  ["Driftwood","idle","Nothing for 41 days",0,0,0,0,""],
+  ["Ember site","idle","Nothing for 52 days",0,0,0,0,""],
+  ["Fjord","idle","Nothing for 64 days",0,0,0,0,"n"],
+  ["Garnet","idle","Nothing for 80 days",0,0,0,0,""],
+  ["Hollow","idle","Nothing for 95 days",0,0,0,0,""],
+  ["Indigo","stuck","Cut off mid-work 2 days ago",4,0,0,0,""],
+  ["Kestrel","ticking","One chat yesterday, still open",6,0,0,0,""],
+  ["Larch","unstaffed","Folder only: no chat, no bot yet",0,0,0,0,"n"],
+  ["Moss","unstaffed","Folder only: no chat, no bot yet",0,0,0,0,"n"],
+  ["Nimbus","unstaffed","Folder only: no chat, no bot yet",0,0,0,0,""],
+  ["Opal","unstaffed","Folder only: no chat, no bot yet",0,0,0,0,"n"],
+  ["Pebble","quiet","Last touched 5 days ago",0,0,0,0,""],
+  ["Quarry","well","2 commits and a finished chat this week",12,0,2,1,""],
+  ["Thistle","idle","Nothing for 17 days",0,0,0,0,"r"]
+].map(r => ({name:r[0], v:r[1], why:r[2], turns:r[3], runs:r[4], commits:r[5], done:r[6], focus:r[7].includes("f"), waiting:r[7].includes("w"), risk:r[7].includes("r"), nogit:r[7].includes("n")}));
+const PARKED = ["Rook","Sable","Wren"];
+const FLOOR = [
+  {p:"Lantern", who:"chat", what:"Rewriting the checkout form's validation", for:"14 min"},
+  {p:"Tidepool", who:"chat", what:"Running the test suite (a long step)", for:"22 min"},
+  {p:"Cobalt API", who:"bot", what:"Drafting the rate-limit section of the README", for:"3 min"},
+  {p:"Pixel Forge", who:"chat", what:"Fixing the load button on the save screen", for:"1 min"}
+];
+const DOOR = [
+  {p:"Meridian", q:"Pick the pricing page: one plan or three?", wait:"9 days", kind:"chat"},
+  {p:"Saffron", q:"It stopped mid-change. Reopen it to continue the image cleanup.", wait:"4 days", kind:"chat"},
+  {p:"Orchard CRM", q:"Which field holds the customer's tax ID?", wait:"4 days", kind:"chat"},
+  {p:"Juniper", q:"Is logo direction B the one to finish?", wait:"2 days", kind:"chat"},
+  {p:"Lantern", q:"Try the checkout on your phone and say if it feels right.", wait:"3 hours", kind:"chat"},
+  {p:"Quill", q:"A bot could write tests for the parser. Do it?", wait:"1 hour", kind:"bot"}
+];
+const ORDER = ["burning","stuck","well","ticking","quiet","idle","unstaffed"];
+const sorted = () => P.slice().sort((a, b) => (b.focus-a.focus) || ORDER.indexOf(a.v)-ORDER.indexOf(b.v) || b.turns-a.turns);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $ = s => document.querySelector(s);
+/* the mockup's own controls: which state to preview, and an undo toast for actions */
+function stateSwitch(){ const box = document.createElement("div"); box.className = "mockstate"; box.innerHTML = '<span>Mockup state</span>'+["live","loading","empty","stale","lost"].map(s => '<button data-s="'+s+'"'+(s === "live" ? ' aria-pressed="true"' : '')+'>'+{live:"Live",loading:"Loading",empty:"Empty",stale:"Stale",lost:"Lost contact"}[s]+'</button>').join("");
+  box.onclick = e => { const b = e.target.closest("button"); if(!b) return; document.body.dataset.state = b.dataset.s; box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); }; document.body.append(box); document.body.dataset.state = "live"; }
+function toast(t){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); document.body.append(el); } el.innerHTML = esc(t)+' <button onclick="this.parentNode.hidden=true">Undo</button>'; el.hidden = false; clearTimeout(el.t); el.t = setTimeout(() => el.hidden = true, 5000); }
+document.addEventListener("click", e => { const a = e.target.closest("[data-act]"); if(a) toast(a.dataset.act); });
+
+const cnt = k => P.filter(p => p.v === k).length;
+$("#lede").innerHTML = `<b>${FLOOR.length} working</b> · <b>${DOOR.length} at your door</b>, oldest ${DOOR[0].wait} · ${cnt("burning")} burning · ${cnt("stuck")} stuck · ${cnt("idle")} idle`;
+$("#floor").innerHTML = FLOOR.map(f => `<tr><td><span class="dot"></span><b>${esc(f.p)}</b></td><td>${esc(f.what)}</td><td class="mut">${f.who}</td><td class="num">${f.for}</td></tr>`).join("");
+$("#door").innerHTML = DOOR.map(d => `<tr><td class="num" style="color:var(--warn);text-align:left;width:64px">${d.wait}</td><td><b>${esc(d.p)}</b> <span class="mut">·</span> ${esc(d.q)}</td><td class="do">${d.kind === "bot" ? '<button data-act="Queued the bot task for '+esc(d.p)+'.">Do it</button>' : '<button data-act="Copied the command that reopens this chat.">Open</button>'}</td></tr>`).join("");
+const act = P.filter(p => p.turns || p.runs).sort((a, b) => (b.turns+b.runs*10)-(a.turns+a.runs*10)).slice(0, 7);
+$("#res").innerHTML = '<tr><th>Project</th><th class="num">Turns</th><th class="num">Bot runs</th><th class="num">Commits</th><th class="num">Finished</th><th></th></tr>'+act.map(p => { const inp = p.turns+p.runs*10, out = p.commits+p.done*2, note = inp > 40 && out <= 1 ? '<span style="color:#ff453a">over-fed</span>' : p.focus && p.runs < 2 ? '<span style="color:#64d2ff">starved</span>' : '';
+  return `<tr><td>${esc(p.name)}</td><td class="num">${p.turns}</td><td class="num">${p.runs}</td><td class="num">${p.commits}</td><td class="num">${p.done}</td><td>${note}</td></tr>`; }).join("");
+$("#rev").innerHTML = '<tr><th>Verdict</th><th>Project</th><th>Why</th><th class="num">In / out</th><th></th></tr>'+sorted().map(p => `<tr><td class="v" style="color:${V[p.v].c}">${V[p.v].t}</td><td>${p.focus ? '<span class="star" title="Focus">★</span>' : ''}${esc(p.name)}${p.waiting ? '<span class="flag" style="color:var(--accent)">waiting on you</span>' : ''}${p.risk ? '<span class="flag">at risk</span>' : ''}${p.nogit ? '<span class="flag">only copy</span>' : ''}</td><td class="mut">${esc(p.why)}</td><td class="num">${p.turns+p.runs ? (p.turns+p.runs*10)+" / "+(p.commits+p.done) : "–"}</td><td class="acts"><button data-act="${esc(p.name)} is now a focus project.">Focus</button><button data-act="${esc(p.name)} gets one more bot run a day.">+run</button><button data-act="${esc(p.name)} gets one fewer bot run a day.">−run</button><button data-act="Parked ${esc(p.name)}. Nothing on disk changed.">Park</button><button data-act="Opened the folder.">Open</button></td></tr>`).join("");
+$("#parked").textContent = PARKED.join(", ");
+stateSwitch();
+</script>
+
+</body>
+</html>
