@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Boardroom, briefing</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;
+  --bg:#000;--bg2:#1c1c1e;--bg3:#2c2c2e;--fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.16);
+  --sep:rgba(84,84,88,.6);--hair:rgba(255,255,255,.09);
+  --ink:#fff;--ink-2:rgba(235,235,245,.72);--ink-3:rgba(235,235,245,.48);--ink-4:rgba(235,235,245,.28);
+  --mat:rgba(30,30,32,.74);--mat-blur:saturate(180%) blur(28px);
+  --accent:#40e0c0;--green:#30d158;--yellow:#ffd60a;--orange:#ff9f0a;--blue:#0a84ff;--red:#ff453a;--pink:#ff375f;
+  --text:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Inter,system-ui,sans-serif;
+  --gl:max(16px,env(safe-area-inset-left,0px));--gr:max(16px,env(safe-area-inset-right,0px));--rail:228px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--text);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,h4{font-family:var(--display);margin:0}
+.cap{font:600 11px/1.2 var(--text);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.num{font-variant-numeric:tabular-nums}
+.mat{background:var(--mat);-webkit-backdrop-filter:var(--mat-blur);backdrop-filter:var(--mat-blur);border:.5px solid var(--hair);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#app{position:relative;height:100%;display:grid;grid-template-columns:var(--rail) minmax(0,1fr)}
+#nav{display:flex;flex-direction:column;gap:1px;padding:14px 10px 12px var(--gl);background:rgba(28,28,30,.72);border-right:.5px solid var(--sep);min-width:0}
+#brand{font:700 15px var(--display);letter-spacing:-.01em;padding:4px 8px 12px}
+#brand small{display:block;font:400 11px var(--text);color:var(--ink-3);margin-top:2px}
+#searchBtn{display:flex;align-items:center;gap:7px;margin:0 0 10px;padding:6px 9px;border-radius:9px;background:var(--fill2);color:var(--ink-3);font-size:13px}
+#searchBtn kbd{margin-left:auto;font:11px var(--text);color:var(--ink-4)}
+svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#nav .nv{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:8px;color:var(--ink);font-size:13.5px}
+#nav .nv svg{color:var(--accent)}
+#nav .nv:hover{background:var(--fill2)}
+#nav .nv.on{background:var(--fill)}
+#nav .badge{margin-left:auto;font:12px var(--text);color:var(--ink-3);font-variant-numeric:tabular-nums}
+#nav .sp{flex:1}
+#demoNote{font:11px/1.45 var(--text);color:var(--ink-4);padding:8px}
+#main{position:relative;min-width:0;min-height:0;overflow:hidden}
+.view{position:absolute;inset:0;overflow:auto;padding:24px var(--gr) 18px 30px}
+.view>header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px}
+.view>header h1{font-size:32px;font-weight:700;letter-spacing:-.022em;line-height:1.1}
+.view>header p{margin:6px 0 0;color:var(--ink-2);font-size:15px;max-width:72ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 14px;border-radius:9px;font:500 13.5px var(--text);color:var(--ink);background:var(--fill);white-space:nowrap}
+.btn:hover{background:rgba(120,120,128,.36)}
+.btn.pri{background:var(--accent);color:#000;font-weight:600}
+.btn.sm{padding:4px 11px;font-size:12.5px;border-radius:999px}
+.btn:disabled{opacity:.4;cursor:default}
+.link{color:var(--accent);font-size:12.5px}
+.link:hover{text-decoration:underline}
+.seg{display:flex;padding:2px;border-radius:9px;background:var(--fill)}
+.seg button{flex:1 1 0;min-width:0;padding:4px 12px;border-radius:7px;font-size:12.5px;text-align:center;white-space:nowrap}
+.seg button.on{background:#636366;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.il{background:var(--fill2);border-radius:11px;overflow:hidden}
+.ir{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:40px;padding:6px 12px;font-size:13.5px;border-top:.5px solid var(--sep)}
+.ir:first-child{border-top:0}
+.ir small{display:block;font-size:12px;color:var(--ink-3)}
+button.ir:hover{background:var(--fill2)}
+.ir.red{color:#ff8278}
+.tg{position:relative;width:44px;height:26px;border-radius:13px;background:rgba(120,120,128,.32);flex:none;transition:background .18s}
+.tg::after{content:"";position:absolute;left:2px;top:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);transition:transform .18s}
+.tg[aria-pressed="true"]{background:var(--green)}
+.tg[aria-pressed="true"]::after{transform:translateX(18px)}
+.step{display:flex;align-items:center;background:var(--fill);border-radius:9px;flex:none}
+.step button{width:34px;height:28px;text-align:center;font-size:17px;color:var(--ink)}
+.step b{min-width:22px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+/* verdict shapes: one shape per verdict, so colour is never the only signal */
+.vs{display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--text);color:var(--c);white-space:nowrap}
+.vs i{width:9px;height:9px;flex:none;background:var(--c)}
+.v-well{--c:var(--green)} .v-well i{border-radius:50%}
+.v-waiting{--c:var(--yellow)} .v-waiting i{border-radius:2px;transform:rotate(45deg) scale(.92)}
+.v-stuck{--c:var(--orange)} .v-stuck i{background:none;border:2px solid var(--c);border-radius:50%}
+.v-burning{--c:var(--red)} .v-burning i{width:10px;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.v-risk{--c:var(--pink)} .v-risk i{background:none;border:2px solid var(--c);border-radius:2px}
+.v-idle{--c:var(--ink-3)} .v-idle i{background:none;border:1.5px solid var(--c);border-radius:50%}
+.v-unstaffed{--c:var(--ink-4)} .v-unstaffed i{background:none;border:1.5px dashed var(--c);border-radius:50%}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none;box-shadow:0 0 0 0 rgba(48,209,88,.6);animation:beat 2s ease-out infinite}
+@keyframes beat{0%{box-shadow:0 0 0 0 rgba(48,209,88,.55)}70%{box-shadow:0 0 0 7px rgba(48,209,88,0)}100%{box-shadow:0 0 0 0 rgba(48,209,88,0)}}
+.fresh{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-size:12.5px;color:var(--ink-2);white-space:nowrap;box-shadow:none}
+.fresh i{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.banner{display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:12px;margin:-6px 0 12px;font-size:13.5px;box-shadow:none}
+.banner b{font-weight:600}
+.banner .btn{margin-left:auto}
+.banner.stale{background:color-mix(in srgb,var(--yellow) 13%,var(--bg2));border-color:color-mix(in srgb,var(--yellow) 30%,transparent)}
+.banner.lost{background:color-mix(in srgb,var(--red) 15%,var(--bg2));border-color:color-mix(in srgb,var(--red) 35%,transparent)}
+.banner svg{flex:none}
+.sk{display:block;height:11px;border-radius:6px;background:linear-gradient(90deg,var(--bg3) 0,#3a3a3c 40%,var(--bg3) 80%);background-size:300% 100%;animation:sh 1.4s linear infinite}
+@keyframes sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.quiet{color:var(--ink-3);font-size:13.5px}
+.star{color:var(--yellow);font-size:12px}
+.flag{font:600 10.5px var(--text);color:var(--pink);background:color-mix(in srgb,var(--pink) 16%,transparent);padding:1px 7px;border-radius:999px;white-space:nowrap}
+/* detail sheet */
+#drawer{position:absolute;top:10px;right:10px;bottom:10px;width:min(400px,calc(100% - 20px));border-radius:18px;padding:18px 18px 26px 20px;overflow:auto;transform:translateX(calc(100% + 24px));transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:20}
+#drawer.open{transform:none}
+#drawer .x{position:absolute;right:14px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--fill);font-size:16px;color:var(--ink-2);text-align:center}
+#drawer h2{font:700 22px var(--display);letter-spacing:-.015em;margin:6px 36px 8px 0}
+#drawer .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--ink-3);align-items:center}
+#drawer p{color:var(--ink-2);font-size:14.5px;margin:12px 0}
+#drawer h5{margin:20px 4px 6px}
+.fine,#drawer p.fine{font-size:11.5px;color:var(--ink-3);margin-top:18px}
+#toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;padding:9px 16px;border-radius:999px;font-size:13.5px;max-width:calc(100% - 32px);white-space:nowrap}
+#toast .link{margin-left:12px;font-size:13.5px;font-weight:600}
+#mock{position:fixed;right:14px;bottom:14px;z-index:70;display:flex;align-items:center;gap:2px;padding:4px;border-radius:12px;font-size:12px;box-shadow:none}
+#mock span{padding:0 8px;color:var(--ink-3)}
+#mock button{padding:4px 9px;border-radius:8px;color:var(--ink-2)}
+#mock button[aria-pressed="true"]{background:var(--fill);color:var(--ink)}
+.tbar{display:none}
+@media (max-width:820px){
+  body{overflow:hidden}
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #nav{order:2;flex-direction:row;gap:0;padding:5px var(--gr) 5px var(--gl);border-right:0;border-top:.5px solid var(--sep);background:rgba(28,28,30,.86);-webkit-backdrop-filter:var(--mat-blur);backdrop-filter:var(--mat-blur)}
+  #brand,#demoNote,#nav .sp,#searchBtn,#nav .nv.wide{display:none}
+  #nav .nv{flex:1 1 0;flex-direction:column;gap:2px;padding:4px 0 2px;font-size:10px;color:var(--ink-3);position:relative;min-width:0}
+  #nav .nv svg{color:inherit;width:23px;height:23px}
+  #nav .nv.on{background:none;color:var(--accent)}
+  #nav .badge{position:absolute;top:0;left:calc(50% + 6px);margin:0;min-width:16px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;line-height:16px;text-align:center}
+  #nav .badge:empty{display:none}
+  .view{padding:16px var(--gr) 30px var(--gl)}
+  .view>header{flex-direction:column;align-items:flex-start;gap:10px}
+  .view>header h1{font-size:30px}
+  #drawer{top:auto;left:0;right:0;bottom:0;height:82%;width:100%;border-radius:20px 20px 0 0;transform:translateY(104%);padding:22px var(--gr) 28px var(--gl)}
+  #drawer::before{content:"";position:absolute;top:7px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(235,235,245,.3)}
+  #mock{top:auto;bottom:78px;right:8px;left:8px;justify-content:center;flex-wrap:wrap}
+  #mock span{display:none}
+  #toast{bottom:12px;white-space:normal}
+}
+@media (prefers-reduced-motion:reduce){.live-dot,.sk{animation:none}#drawer,.tg,.tg::after{transition:none}}
+.empty{max-width:520px;margin:9vh auto 0;text-align:center}
+.empty .eico{width:64px;height:64px;margin:0 auto 16px;border-radius:16px;background:var(--bg2);display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.empty .eico svg{width:30px;height:30px}
+.empty h2{font:700 22px var(--display);margin-bottom:8px}
+.empty p{color:var(--ink-2);font-size:15px;margin:0 0 18px}
+.empty .eacts{display:flex;gap:10px;justify-content:center;margin-bottom:22px}
+.skrow{display:flex;align-items:center;min-height:42px;padding:0 16px;border-top:.5px solid var(--sep)}
+.skrow:first-child{border-top:0}
+
+/* Direction 1, Briefing: the Now page, grown into four lists. Text first, calm, one live pulse. */
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:18px 20px;align-items:start}
+.tile{background:var(--bg2);border-radius:14px;overflow:hidden}
+.th{display:flex;align-items:center;gap:10px;padding:12px 16px 9px}
+.th h3{font:600 15px var(--display);letter-spacing:-.01em}
+.th .n{color:var(--ink-3);font-weight:400;font-size:13px}
+.th .rt{margin-left:auto;color:var(--ink-3);font-size:12px}
+.th .seg{margin-left:auto}
+.th .seg button{flex:none}
+.colw{display:grid;gap:18px;min-width:0}
+/* on the floor */
+.fl{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:14px;align-items:center;width:100%;padding:8px 16px;border-top:.5px solid var(--sep)}
+.fl:hover{background:var(--bg3)}
+.fl b{font-weight:600}
+.fl .what{color:var(--ink-2);min-width:0}
+.fl .what small{display:block;color:var(--ink-3);font-size:12px}
+.fl .who{display:inline-flex;align-items:center;gap:8px;font:600 12.5px var(--text);color:var(--green)}
+.fl .who .num{font-weight:400;color:var(--ink-3);min-width:46px;text-align:right}
+.dim .fl{opacity:.45}
+/* at your door */
+.dr{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:10px 16px 10px;border-top:.5px solid var(--sep)}
+.dr .age{font:600 12.5px var(--text);color:var(--yellow);padding-top:1px;font-variant-numeric:tabular-nums}
+.dr .age.new{color:var(--ink-3);font-weight:400}
+.dr b{font-weight:600;display:block}
+.dr .q{color:var(--ink-2);font-size:13.5px}
+.dr .acts{display:flex;gap:6px;padding-top:1px}
+/* review */
+.vcols{columns:2;column-gap:14px;padding:2px 14px 14px}
+.vg{break-inside:avoid;margin-bottom:10px}
+.vh{display:flex;align-items:center;gap:8px;margin:2px 4px 6px}
+.vh .n{color:var(--ink-3);font-size:12.5px}
+.pr{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;min-height:31px;padding:4px 8px 4px 12px;border-top:.5px solid var(--sep);font-size:13.5px}
+.pr:first-child{border-top:0}
+.pr:hover{background:var(--fill2)}
+.pr b{font-weight:600;white-space:nowrap}
+.pr .why{color:var(--ink-3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr svg{width:14px;height:14px;color:var(--ink-4)}
+.chips{display:flex;flex-wrap:wrap;gap:4px 4px;padding:8px}
+.chips button{padding:3px 9px;border-radius:999px;font-size:12.5px;background:var(--fill);color:var(--ink)}
+.chips button:hover{background:rgba(120,120,128,.36)}
+.chips small{color:var(--ink-3);margin-left:4px;font-variant-numeric:tabular-nums}
+.vnote{margin:6px 6px 0;font-size:12px;color:var(--ink-3)}
+/* resources */
+.tot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0 14px;gap:0;background:var(--fill2);border-radius:11px;overflow:hidden}
+.tot>div{padding:7px 12px;border-top:.5px solid var(--sep)}
+.tot>div:nth-child(-n+2){border-top:0}
+.tot>div:nth-child(even){border-left:.5px solid var(--sep)}
+.tot span{display:block;font-size:12px;color:var(--ink-3)}
+.tot b{font:600 19px var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tot b.g{color:var(--green)}
+.tot small{font-size:12px;color:var(--ink-3);margin-left:6px}
+.rl{display:grid;grid-template-columns:104px minmax(0,1fr) 118px;gap:10px;align-items:center;width:100%;padding:6px 16px;font-size:13px}
+.rl:hover{background:var(--bg3)}
+.rl .bars{display:grid;gap:3px}
+.rl .bars i{display:block;height:6px;border-radius:3px;min-width:2px}
+.rl .bars .in{background:rgba(235,235,245,.38)}
+.rl .bars .out{background:var(--green)}
+.rl .bars .out.none{display:none}
+.rl small{color:var(--ink-3);font-size:12px;text-align:right}
+.rl small.bad{color:#ff8278}
+.key{display:flex;gap:14px;padding:4px 16px 12px;font-size:12px;color:var(--ink-3)}
+.key i{display:inline-block;width:10px;height:6px;border-radius:3px;margin-right:6px;vertical-align:1px}
+.sub2{padding:10px 16px 4px}
+@media (max-width:1180px){.grid{grid-template-columns:minmax(0,1fr)}.vcols{columns:2}}
+@media (max-width:820px){.colw{display:contents}.colw:first-child>.tile:first-child{order:1}.colw:last-child>.tile:first-child{order:2}.colw:first-child>.tile:last-child{order:3}.colw:last-child>.tile:last-child{order:4}.fl{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}.fl .what{grid-column:1/-1;grid-row:2}.vcols{columns:1}.dr{grid-template-columns:54px minmax(0,1fr)}.dr .acts{grid-column:2}.th .seg{margin-left:0}.th{flex-wrap:wrap}.rl{grid-template-columns:90px minmax(0,1fr) 96px}}
+
+</style>
+</head>
+<body data-state="live">
+<script>
+"use strict";
+/* Boardroom mockup. Everything here is made-up example data: no real projects, chats or folders. */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const V = {burning:"Burning", stuck:"Stuck", waiting:"Waiting on you", risk:"At risk", well:"Doing well", idle:"Idle", unstaffed:"Unstaffed"};
+const ORDER = Object.keys(V);
+const vs = v => `<span class="vs v-${v}"><i></i>${V[v]}</span>`;
+/* name, verdict, reason, short reason, chat turns, bot runs, commits, finished chats (this week), flags: f focus, r at risk too */
+const P = [
+  ["Lantern","well","4 commits and a finished chat since Monday","4 commits",61,2,4,1,"f"],
+  ["Pixel Forge","well","Save system landed yesterday, 2 commits today","6 commits",48,0,6,2,""],
+  ["Cobalt API","well","A bot finished 2 tasks; 3 commits this week","3 commits",9,4,3,0,"f"],
+  ["Tidepool","well","Busy today; 2 commits on Tuesday","2 commits",18,0,2,0,""],
+  ["Quill","well","A bot wrote the parser tests yesterday","bot landed",3,2,1,0,""],
+  ["Kestrel","well","One chat finished yesterday","1 finished",6,0,0,1,""],
+  ["Quarry","well","2 commits and a finished chat this week","2 commits",12,0,2,1,""],
+  ["Ridge","burning","96 chat turns this week, nothing committed or finished","96 turns, 0 in",96,0,0,0,""],
+  ["Tandem","burning","4 bot runs and 31 turns, nothing landed","4 runs, 0 in",31,4,0,0,"r"],
+  ["Umbra game","burning","58 turns this week for one commit","58 turns, 1 in",58,0,1,0,""],
+  ["Saffron","stuck","Cut off mid-work 4 days ago, nothing since","cut off 4 d",7,0,0,0,""],
+  ["Indigo","stuck","Cut off mid-work 2 days ago","cut off 2 d",4,0,0,0,""],
+  ["Meridian","waiting","A chat has waited on you for 9 days","waits 9 d",0,0,0,0,""],
+  ["Orchard CRM","waiting","A chat asked you a question 4 days ago","waits 4 d",5,0,0,0,"r"],
+  ["Juniper","waiting","Waiting 2 days for your pick on the logo","waits 2 d",22,0,0,2,""],
+  ["Northwind shop","risk","No remote: the code lives only on this PC","no remote",14,1,3,0,""],
+  ["Atlas notes","risk","No git, so changes can't be undone","no git",11,0,0,0,""],
+  ["Willow","risk","Audit: 2 secrets found in config files","audit",0,0,0,0,""],
+  ["Pebble","idle","Last touched 8 days ago","8 d",0,0,0,0,""],
+  ["Vesper","idle","Last touched 12 days ago","12 d",0,0,0,0,""],
+  ["Yarrow","idle","Last touched 15 days ago","15 d",0,0,0,0,""],
+  ["Thistle","idle","Last touched 17 days ago","17 d",0,0,0,0,"r"],
+  ["Zephyr","idle","Last touched 19 days ago","19 d",0,0,0,0,""],
+  ["Beacon","idle","Last touched 26 days ago","26 d",0,0,0,0,"r"],
+  ["Cinder","idle","Last touched 33 days ago","33 d",0,0,0,0,""],
+  ["Driftwood","idle","Last touched 41 days ago","41 d",0,0,0,0,""],
+  ["Ember site","idle","Last touched 52 days ago","52 d",0,0,0,0,""],
+  ["Fjord","idle","Last touched 64 days ago","64 d",0,0,0,0,""],
+  ["Garnet","idle","Last touched 80 days ago","80 d",0,0,0,0,""],
+  ["Hollow","idle","Last touched 95 days ago","95 d",0,0,0,0,""],
+  ["Larch","unstaffed","A folder with no chat and no bot yet","no chats",0,0,0,0,""],
+  ["Moss","unstaffed","A folder with no chat and no bot yet","no chats",0,0,0,0,""],
+  ["Nimbus","unstaffed","A folder with no chat and no bot yet","no chats",0,0,0,0,""],
+  ["Opal","unstaffed","A folder with no chat and no bot yet","no chats",0,0,0,0,""],
+  ["Rook","idle","Parked 3 weeks ago","parked",0,0,0,0,"p"],
+  ["Sable","idle","Parked 2 months ago","parked",0,0,0,0,"p"],
+  ["Wren","idle","Parked 5 months ago","parked",0,0,0,0,"p"]
+].map((r, i) => ({i, name:r[0], v:r[1], why:r[2], short:r[3], turns:r[4], runs:r[5], commits:r[6], done:r[7], focus:r[8].includes("f"), risk:r[8].includes("r"), parked:r[8].includes("p"), bots:r[8].includes("f") ? 2 : r[5] ? 1 : 0}));
+const byName = n => P.find(p => p.name === n);
+const FLOOR = [
+  {p:"Lantern", who:"Chat", what:"Rewriting the checkout form's validation", min:14, sec:3},
+  {p:"Tidepool", who:"Chat", what:"Running the test suite, a long step", min:22, sec:41},
+  {p:"Pixel Forge", who:"Chat", what:"Fixing the load button on the save screen", min:1, sec:12, match:"Desktop app chat, matched by the files it touches"},
+  {p:"Cobalt API", who:"Bot", what:"Drafting the rate-limit section of the README", min:3, sec:55}
+];
+const DOOR = [
+  {p:"Meridian", q:"Pick the pricing page: one plan or three?", wait:"9 days", kind:"ask"},
+  {p:"Saffron", q:"Stopped mid-change on the image cleanup.", wait:"4 days", kind:"cut"},
+  {p:"Orchard CRM", q:"Which field holds the customer's tax ID?", wait:"4 days", kind:"ask"},
+  {p:"Juniper", q:"Is logo direction B the one to finish?", wait:"2 days", kind:"ask"},
+  {p:"Lantern", q:"Try the checkout on your phone and say if it feels right.", wait:"3 hours", kind:"ask"},
+  {p:"Quill", q:"A bot can write tests for the date helpers. Run it?", wait:"1 hour", kind:"bot"}
+];
+const days = p => +(p.short.match(/\d+/) || [0])[0];
+const active = () => P.filter(p => !p.parked).sort((a, b) => ORDER.indexOf(a.v)-ORDER.indexOf(b.v) || (a.v === "waiting" || a.v === "stuck" ? days(b)-days(a) : a.v === "idle" ? days(a)-days(b) : b.turns-a.turns));
+const state = () => document.body.dataset.state || "live";
+const sum = k => P.reduce((a, p) => a+p[k], 0);
+
+/* the shell: the same sidebar and phone tab bar as the rest of Second Brain OS */
+const IC = {
+  board:'<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/>',
+  now:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  field:'<circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="6.5" r="1.4"/><circle cx="19" cy="8" r="1.4"/><circle cx="8" cy="19.5" r="1.4"/><path d="M9.9 10.4 6.2 7.4M14.4 11 17.7 8.7M10.7 14.3 8.6 18.2"/>',
+  timeline:'<path d="M5 19v-7M10 19V5M15 19v-5M20 19V9"/>',
+  projects:'<path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  inbox:'<path d="M4 13.5 6.2 6h11.6L20 13.5v4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM4 13.5h4.5a3.5 3.5 0 0 0 7 0H20"/>',
+  sources:'<ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5V12c0 1.7 3.1 3 7 3s7-1.3 7-3V6.5M5 12v5.5c0 1.7 3.1 3 7 3s7-1.3 7-3V12"/>',
+  warn:'<path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2v.1"/>',
+  plug:'<path d="M9 3.5v4M15 3.5v4M7 7.5h10v3a5 5 0 0 1-10 0zM12 15.5v5"/>',
+  chev:'<path d="m9.5 6 6 6-6 6"/>'
+};
+const ic = (k, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+function shell(){
+  const nav = [["board","Boardroom",DOOR.length],["now","Now",""],["field","Field",""],["timeline","Timeline","",1],["projects","Projects",""],["inbox","Inbox",12],["sources","Sources","",1]];
+  document.body.insertAdjacentHTML("afterbegin", `<div id="app"><nav id="nav" aria-label="Sections"><div id="brand">Second Brain OS<small>Example data · mockup</small></div>
+  <button id="searchBtn" data-toast="Search is not part of this mockup."><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Search</span><kbd>⌘K</kbd></button>
+  ${nav.map(n => `<button class="nv${n[0] === "board" ? " on" : ""}${n[3] ? " wide" : ""}" data-toast="This mockup only shows the Boardroom.">${ic(n[0])}<span>${n[1]}</span><span class="badge">${n[2]}</span></button>`).join("")}
+  <div class="sp"></div><div id="demoNote">A mockup of the Boardroom page. The projects, chats and numbers are made up.</div></nav>
+  <main id="main"><section class="view" id="board"></section><aside id="drawer" class="mat" aria-label="Project details"></aside><div id="toast" class="mat" role="status" hidden></div></main></div>`);
+}
+
+/* freshness: always say how old the data is */
+function fresh(){ const s = state();
+  if(s === "loading") return `<span class="fresh mat"><span class="sk" style="width:8px;height:8px;border-radius:50%"></span>Reading 214 chats and 37 folders</span>`;
+  if(s === "stale") return `<span class="fresh mat"><i style="background:var(--yellow)"></i><span>Data from 14:02, 3 hours old</span></span>`;
+  if(s === "lost") return `<span class="fresh mat"><i style="background:var(--red)"></i><span>No contact since 17:42</span></span>`;
+  if(s === "empty") return "";
+  return `<span class="fresh mat"><i class="live-dot"></i><span>Live, updated <span id="ago">20</span> s ago</span></span>`; }
+function banner(){ const s = state();
+  if(s === "stale") return `<div class="banner stale mat">${ic("warn")}<span><b>Second Brain was off from 14:02 to 17:10.</b> What you see is from 14:02. It is catching up now and this note goes away when it has.</span></div>`;
+  if(s === "lost") return `<div class="banner lost mat">${ic("plug")}<span><b>The page lost contact with Second Brain at 17:42.</b> Nothing below is changing, and actions are paused. Run start.cmd on your PC to bring it back.</span><button class="btn sm" data-toast="Trying again… still no answer.">Try again</button></div>`;
+  return ""; }
+function subtitle(){ const s = state(), burn = active().filter(p => p.v === "burning").length;
+  if(s === "loading") return "Reading your project folders and chats. This takes a few seconds the first time.";
+  if(s === "empty") return "Every folder in your projects folder will show up here with a verdict.";
+  return `${s === "live" ? FLOOR.length+" at work right now. " : ""}${DOOR.length} things wait on you, the oldest for 9 days. ${burn} projects are burning time.`; }
+function emptyState(){ return `<div class="empty"><div class="eico">${ic("projects")}</div><h2>No projects yet</h2><p>Second Brain looks for project folders in <b>D:\\claude</b> and found none. Pick the folder that holds your projects; each folder inside it becomes a project here.</p><div class="eacts"><button class="btn pri" data-toast="In the real app this opens a folder picker.">Choose the projects folder</button><button class="btn" data-toast="In the real app this opens Settings.">Settings</button></div><p class="fine">The Boardroom only reads your folders. It never writes in them.</p></div>`; }
+const skel = (n, w) => Array.from({length:n}, (_, k) => `<div class="skrow"><span class="sk" style="width:${w[k % w.length]}%"></span></div>`).join("");
+
+/* the sheet: verdict, its evidence, and the four actions. All of them are undoable. */
+function openProject(i){ const p = P[i], lost = state() === "lost", fl = FLOOR.find(f => f.p === p.name);
+  $("#drawer").innerHTML = `<button class="x" aria-label="Close">×</button><div class="cap">Project</div><h2>${esc(p.name)}</h2>
+  <div class="meta">${vs(p.v)}${p.risk ? '<span class="flag">At risk too</span>' : ""}<span>D:\\claude\\${esc(p.name.toLowerCase().replace(/ /g, "-"))}</span></div>
+  <p>${esc(p.why)}.</p>
+  <h5 class="cap">This week</h5><div class="il">
+    <div class="ir"><span>Chat turns</span><span class="num">${p.turns}</span></div><div class="ir"><span>Bot runs</span><span class="num">${p.runs}</span></div>
+    <div class="ir"><span>Commits</span><span class="num">${p.commits}</span></div><div class="ir"><span>Finished chats</span><span class="num">${p.done}</span></div></div>
+  ${fl ? `<h5 class="cap">Working now</h5><div class="il"><div class="ir"><span>${esc(fl.what)}<small>${fl.who} · ${fl.min} min${fl.match ? " · "+esc(fl.match) : ""}</small></span>${fl.match ? '<button class="link" data-toast="In the real app you pick the right project, and it is remembered.">Wrong project?</button>' : ""}</div></div>` : ""}
+  <h5 class="cap">What you can do</h5><div class="il">
+    <div class="ir"><span>Focus<small>Goes to the top. The planner picks for it first.</small></span><button class="tg" data-act="focus" data-i="${i}" aria-pressed="${p.focus}" aria-label="Focus" ${lost ? "disabled" : ""}></button></div>
+    <div class="ir"><span>Bot runs a day<small>Shared cap: 6 a day across all projects</small></span><span class="step"><button data-act="less" data-i="${i}" aria-label="Fewer" ${lost ? "disabled" : ""}>−</button><b>${p.bots}</b><button data-act="more" data-i="${i}" aria-label="More" ${lost ? "disabled" : ""}>+</button></span></div>
+    <button class="ir" data-toast="Copied: claude --resume 3f9a… Paste it in a terminal opened in the project folder."><span>Open the last chat<small>The desktop app can't be opened from here, so this copies the resume command</small></span>${ic("chev")}</button>
+    <button class="ir" data-toast="In the real app this opens the folder in Explorer."><span>Show the folder</span>${ic("chev")}</button>
+    <button class="ir red" data-act="${p.parked ? "unpark" : "park"}" data-i="${i}" ${lost ? "disabled" : ""}><span>${p.parked ? "Bring it back" : "Park it"}<small>${p.parked ? "It returns to the review." : "Hides it from the review. Nothing on disk changes."}</small></span></button></div>
+  <p class="fine">Every change here is saved as an event in your record and can be undone. The Boardroom never writes in your project folders.</p>`;
+  $("#drawer").classList.add("open"); }
+let UNDO = null, tT = 0;
+function toast(s, undo){ const t = $("#toast"); UNDO = undo || null; t.innerHTML = esc(s)+(undo ? '<button class="link" data-undo>Undo</button>' : ""); t.hidden = false; clearTimeout(tT); tT = setTimeout(() => { t.hidden = true; UNDO = null; }, undo ? 6000 : 3200); }
+function act(a, i){ const p = P[i];
+  if(state() === "lost") return toast("Paused: Second Brain isn't answering.");
+  const was = {focus:p.focus, bots:p.bots, parked:p.parked}, undo = () => { Object.assign(p, was); render(); if($("#drawer").classList.contains("open")) openProject(i); toast("Undone."); };
+  if(a === "focus"){ p.focus = !p.focus; toast(p.focus ? `${p.name} is in focus.` : `${p.name} is out of focus.`, undo); }
+  if(a === "more"){ if(p.bots >= 6) return toast("6 a day is the most."); p.bots++; toast(`${p.name}: ${p.bots} bot run${p.bots === 1 ? "" : "s"} a day.`, undo); }
+  if(a === "less"){ if(!p.bots) return toast("Already at none."); p.bots--; toast(`${p.name}: ${p.bots ? p.bots+" bot run"+(p.bots === 1 ? "" : "s")+" a day" : "no bot runs"}.`, undo); }
+  if(a === "park"){ p.parked = true; $("#drawer").classList.remove("open"); toast(`Parked ${p.name}. Nothing on disk changed.`, undo); }
+  if(a === "unpark"){ p.parked = false; $("#drawer").classList.remove("open"); toast(`${p.name} is back in the review.`, undo); }
+  render(); if(a !== "park" && a !== "unpark") openProject(i); }
+
+function mockSwitch(){ const box = document.createElement("div"); box.id = "mock"; box.className = "mat";
+  box.innerHTML = "<span>Mockup state</span>"+[["live","Live"],["loading","Loading"],["empty","Empty"],["stale","Stale"],["lost","Lost contact"]].map(s => `<button data-s="${s[0]}" aria-pressed="${s[0] === "live"}">${s[1]}</button>`).join("");
+  box.onclick = e => { const b = e.target.closest("button"); if(!b) return; document.body.dataset.state = b.dataset.s; box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); };
+  document.body.append(box); }
+
+document.addEventListener("click", e => { const t = e.target;
+  const u = t.closest("[data-undo]"); if(u && UNDO){ UNDO(); return; }
+  const a = t.closest("[data-act]"); if(a){ act(a.dataset.act, +a.dataset.i); return; }
+  const m = t.closest("[data-toast]"); if(m){ toast(state() === "lost" && m.closest(".dr,.nt") ? "Paused: Second Brain isn't answering." : m.dataset.toast); return; }
+  if(t.closest("#drawer .x")){ $("#drawer").classList.remove("open"); return; }
+  const o = t.closest("[data-p]"); if(o){ openProject(+o.dataset.p); return; }
+  if(!t.closest("#drawer") && !t.closest("#toast") && !t.closest("#mock")) $("#drawer").classList.remove("open"); });
+document.addEventListener("keydown", e => { if(e.key === "Escape") $("#drawer").classList.remove("open"); });
+let secs = 20; setInterval(() => { secs = secs >= 29 ? 1 : secs+1; const a = $("#ago"); if(a) a.textContent = secs; FLOOR.forEach(f => { f.sec++; if(f.sec > 59){ f.sec = 0; f.min++; } }); $$("[data-clock]").forEach(el => { const f = FLOOR[+el.dataset.clock]; el.textContent = f.min+":"+String(f.sec).padStart(2, "0"); }); }, 1000);
+
+/* Direction 1, Briefing */
+let FILTER = "all";
+const NEEDS = ["burning","stuck","waiting","risk"];
+function floorTile(s){
+  const head = `<div class="th"><h3>On the floor now</h3><span class="n">${s === "live" ? FLOOR.length : ""}</span><span class="rt">${s === "live" ? "Checked every 30 s" : ""}</span></div>`;
+  if(s === "loading") return `<div class="tile">${head}${skel(3, [72, 58, 66])}</div>`;
+  if(s !== "live") return `<div class="tile dim">${head}<p class="quiet" style="padding:0 16px 14px;margin:0">${s === "stale" ? "Can't say who is working from 3-hour-old data. At 14:02, 2 chats were open: Lantern and Tidepool." : "Can't see who is working until contact is back. At 17:42, 4 were at work."}</p></div>`;
+  return `<div class="tile">${head}${FLOOR.map(fRow).join("")}</div>`; }
+function fRow(f, k){ const p = byName(f.p);
+  return `<button class="fl" data-p="${p.i}"><b>${esc(f.p)}</b><span class="what">${esc(f.what)}${f.match ? `<small>${esc(f.match)}</small>` : ""}</span><span class="who"><i class="live-dot"></i>${f.who}<span class="num">${f.min} min</span></span></button>`; }
+function doorTile(s){
+  const head = `<div class="th"><h3>At your door</h3><span class="n">${s === "loading" ? "" : DOOR.length}</span><span class="rt">Oldest first</span></div>`;
+  if(s === "loading") return `<div class="tile">${head}${skel(5, [80, 64, 74, 52, 70])}</div>`;
+  return `<div class="tile">${head}${DOOR.map(d => { const p = byName(d.p), old = !/hour/.test(d.wait);
+    const acts = d.kind === "bot" ? `<button class="btn sm pri" data-toast="Queued: the bot runs within the hour, on its own branch.">Run it</button><button class="btn sm" data-toast="Skipped. The planner won't suggest it again this week.">Skip</button>`
+      : `<button class="btn sm pri" data-toast="Copied the command to reopen this chat.">${d.kind === "cut" ? "Reopen" : "Answer"}</button><button class="btn sm" data-toast="Snoozed until tomorrow morning.">Later</button>`;
+    return `<div class="dr"><span class="age${old ? "" : " new"}">${d.wait}</span><button data-p="${p.i}"><b>${esc(d.p)}</b><span class="q">${esc(d.q)}</span></button><div class="acts">${acts}</div></div>`; }).join("")}</div>`; }
+function reviewTile(s){
+  const list = active(), needs = list.filter(p => NEEDS.includes(p.v)), parked = P.filter(p => p.parked);
+  const seg = `<div class="seg" role="tablist"><button class="${FILTER === "all" ? "on" : ""}" data-f="all">All ${list.length}</button><button class="${FILTER === "needs" ? "on" : ""}" data-f="needs">Needs a look ${needs.length}</button><button class="${FILTER === "parked" ? "on" : ""}" data-f="parked">Parked ${parked.length}</button></div>`;
+  const head = `<div class="th"><h3>Performance review</h3>${s === "loading" ? "" : seg}</div>`;
+  if(s === "loading") return `<div class="tile">${head}<div class="vcols">${[5, 4, 6, 3].map(n => `<div class="vg"><div class="il">${skel(n, [60, 75, 50, 68])}</div></div>`).join("")}</div></div>`;
+  if(FILTER === "parked") return `<div class="tile">${head}<div class="vcols" style="columns:1"><div class="vg"><div class="il">${parked.map(p => `<div class="pr" style="grid-template-columns:auto minmax(0,1fr) auto"><b>${esc(p.name)}</b><span class="why">${esc(p.why)}</span><button class="btn sm" data-act="unpark" data-i="${p.i}">Bring back</button></div>`).join("") || '<div class="pr"><span class="why">Nothing is parked.</span></div>'}</div><p class="vnote">Parked projects leave the review and the planner. Their folders are untouched.</p></div></div></div>`;
+  const groups = ORDER.map(v => [v, list.filter(p => p.v === v)]).filter(g => g[1].length && (FILTER === "all" || NEEDS.includes(g[0])));
+  return `<div class="tile">${head}<div class="vcols">${groups.map(([v, ps]) => {
+    const compact = v === "idle" || v === "unstaffed";
+    const body = compact ? `<div class="chips">${ps.map(p => `<button data-p="${p.i}">${esc(p.name)}<small>${v === "idle" ? esc(p.short) : ""}</small></button>`).join("")}</div>`
+      : ps.map(p => `<button class="pr" data-p="${p.i}"><b>${esc(p.name)}</b><span>${p.focus ? '<span class="star" title="In focus">★</span>' : ""}${p.risk ? ' <span class="flag">At risk</span>' : ""}</span><span class="why">${esc(p.why)}</span>${ic("chev")}</button>`).join("");
+    return `<div class="vg"><div class="vh">${vs(v)}<span class="n">${ps.length}</span></div><div class="il">${body}</div>${compact ? `<p class="vnote">${v === "idle" ? "Days since anything happened. Park the ones you've let go." : "Folders with no chat and no bot. Staff one with a bot, or park it."}</p>` : ""}</div>`; }).join("")}</div></div>`; }
+function resTile(s){
+  const head = `<div class="th"><h3>Resources this week</h3><span class="rt">Monday to now</span></div>`;
+  if(s === "loading") return `<div class="tile">${head}${skel(6, [70, 55, 62, 48, 66, 58])}</div>`;
+  const top = active().filter(p => p.turns+p.runs).sort((a, b) => (b.turns+b.runs*8)-(a.turns+a.runs*8)).slice(0, 4), mx = Math.max(...top.map(p => p.turns+p.runs*8)), mo = Math.max(...top.map(p => p.commits+p.done));
+  return `<div class="tile">${head}<div class="tot"><div><span>Chat turns</span><b class="num">${sum("turns")}</b></div><div><span>Commits</span><b class="num g">${sum("commits")}</b></div>
+    <div><span>Bot runs</span><b class="num">${sum("runs")}</b><small>of 42</small></div><div><span>Finished chats</span><b class="num g">${sum("done")}</b></div></div>
+    <div class="sub2 cap">Where the time went</div>${top.map(p => { const out = p.commits+p.done;
+      return `<button class="rl" data-p="${p.i}"><span>${esc(p.name)}</span><span class="bars"><i class="in" style="width:${(p.turns+p.runs*8)/mx*100}%"></i><i class="out${out ? "" : " none"}" style="width:${out/mo*100}%"></i></span><small class="${out ? "" : "bad"}">${out ? out+" landed" : "nothing landed"}</small></button>`; }).join("")}
+    <div class="key"><span><i style="background:rgba(235,235,245,.38)"></i>Time in: turns, a bot run counts as 8</span><span><i style="background:var(--green)"></i>Landed: commits, finished chats</span></div></div>`; }
+function render(){ const s = state(), b = $("#board");
+  b.innerHTML = `<header><div><h1>Boardroom</h1><p>${subtitle()}</p></div>${fresh()}</header>${banner()}`+(s === "empty" ? emptyState() : `<div class="grid"><div class="colw">${floorTile(s)}${reviewTile(s)}</div><div class="colw">${doorTile(s)}${resTile(s)}</div></div>`); }
+document.addEventListener("click", e => { const f = e.target.closest("[data-f]"); if(f){ FILTER = f.dataset.f; render(); } });
+shell(); mockSwitch(); render();
+
+</script>
+</body>
+</html>
