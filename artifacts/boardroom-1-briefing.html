@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:dark;
-  --bg:#000;--bg2:#1c1c1e;--bg3:#2c2c2e;--fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.16);
+  --bg:#05070e;--bg2:#1c1c1e;--bg3:#2c2c2e;--fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.16);
   --sep:rgba(84,84,88,.6);--hair:rgba(255,255,255,.09);
   --ink:#fff;--ink-2:rgba(235,235,245,.72);--ink-3:rgba(235,235,245,.48);--ink-4:rgba(235,235,245,.28);
   --mat:rgba(30,30,32,.74);--mat-blur:saturate(180%) blur(28px);
@@ -18,7 +18,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--text);overflow:hidden;-webkit-font-smoothing:antialiased}
+body{margin:0;background:radial-gradient(1200px 700px at 70% 10%,rgba(40,60,110,.16),transparent 70%),radial-gradient(900px 600px at 20% 90%,rgba(30,45,90,.12),transparent 70%),var(--bg);color:var(--ink);font:14px/1.45 var(--text);overflow:hidden;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 h1,h2,h3,h4{font-family:var(--display);margin:0}
@@ -75,6 +75,7 @@ button.ir:hover{background:var(--fill2)}
 .v-stuck{--c:var(--orange)} .v-stuck i{background:none;border:2px solid var(--c);border-radius:50%}
 .v-burning{--c:var(--red)} .v-burning i{width:10px;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .v-risk{--c:var(--pink)} .v-risk i{background:none;border:2px solid var(--c);border-radius:2px}
+.v-unknown{--c:#8e8ef0} .v-unknown i{background:none;border:1.5px dotted var(--c);border-radius:2px}
 .v-idle{--c:var(--ink-3)} .v-idle i{background:none;border:1.5px solid var(--c);border-radius:50%}
 .v-unstaffed{--c:var(--ink-4)} .v-unstaffed i{background:none;border:1.5px dashed var(--c);border-radius:50%}
 .live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none;box-shadow:0 0 0 0 rgba(48,209,88,.6);animation:beat 2s ease-out infinite}
@@ -99,6 +100,8 @@ button.ir:hover{background:var(--fill2)}
 #drawer h2{font:700 22px var(--display);letter-spacing:-.015em;margin:6px 36px 8px 0}
 #drawer .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--ink-3);align-items:center}
 #drawer p{color:var(--ink-2);font-size:14.5px;margin:12px 0}
+#drawer .against{font-size:13.5px;color:var(--ink-2);background:var(--fill2);border-radius:11px;padding:9px 12px}
+#drawer .against .cap{display:block;margin-bottom:3px}
 #drawer h5{margin:20px 4px 6px}
 .fine,#drawer p.fine{font-size:11.5px;color:var(--ink-3);margin-top:18px}
 #toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;padding:9px 16px;border-radius:999px;font-size:13.5px;max-width:calc(100% - 32px);white-space:nowrap}
@@ -211,7 +214,9 @@ button.ir:hover{background:var(--fill2)}
 /* Boardroom mockup. Everything here is made-up example data: no real projects, chats or folders. */
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const V = {burning:"Burning", stuck:"Stuck", waiting:"Waiting on you", risk:"At risk", well:"Doing well", idle:"Idle", unstaffed:"Unstaffed"};
+const V = {burning:"Burning", stuck:"Stuck", waiting:"Waiting on you", risk:"At risk", well:"Doing well", unknown:"Not enough to judge", idle:"Idle", unstaffed:"Unstaffed"};
+/* the strongest case against each verdict, shown on the sheet so a verdict is never taken on trust */
+const AGAINST = {burning:"Long chats with nothing committed are normal while chasing a hard bug.", stuck:"It may be finished, and the chat just stopped without saying so.", waiting:"The question may already be answered somewhere the app can't see, like a call or another chat.", risk:"The audit reads files, not intent. The finding may be test data.", well:"Commits count, not what they do. Busy is not the same as closer to done.", unknown:"Two days of data. Give it a week before judging.", idle:"Quiet can be on purpose: finished, or waiting on someone else.", unstaffed:"Some folders are archives and never need a chat."};
 const ORDER = Object.keys(V);
 const vs = v => `<span class="vs v-${v}"><i></i>${V[v]}</span>`;
 /* name, verdict, reason, short reason, chat turns, bot runs, commits, finished chats (this week), flags: f focus, r at risk too */
@@ -250,6 +255,8 @@ const P = [
   ["Moss","unstaffed","A folder with no chat and no bot yet","no chats",0,0,0,0,""],
   ["Nimbus","unstaffed","A folder with no chat and no bot yet","no chats",0,0,0,0,""],
   ["Opal","unstaffed","A folder with no chat and no bot yet","no chats",0,0,0,0,""],
+  ["Lumen","unknown","Started 2 days ago: 1 chat, no commits yet","new",9,0,0,0,""],
+  ["Sorrel","unknown","Folder made yesterday, one short chat","new",3,0,0,0,""],
   ["Rook","idle","Parked 3 weeks ago","parked",0,0,0,0,"p"],
   ["Sable","idle","Parked 2 months ago","parked",0,0,0,0,"p"],
   ["Wren","idle","Parked 5 months ago","parked",0,0,0,0,"p"]
@@ -313,13 +320,14 @@ function subtitle(){ const s = state(), burn = active().filter(p => p.v === "bur
   if(s === "empty") return "Every folder in your projects folder will show up here with a verdict.";
   return `${s === "live" ? FLOOR.length+" at work right now. " : ""}${DOOR.length} things wait on you, the oldest for 9 days. ${burn} projects are burning time.`; }
 function emptyState(){ return `<div class="empty"><div class="eico">${ic("projects")}</div><h2>No projects yet</h2><p>Second Brain looks for project folders in <b>D:\\claude</b> and found none. Pick the folder that holds your projects; each folder inside it becomes a project here.</p><div class="eacts"><button class="btn pri" data-toast="In the real app this opens a folder picker.">Choose the projects folder</button><button class="btn" data-toast="In the real app this opens Settings.">Settings</button></div><p class="fine">The Boardroom only reads your folders. It never writes in them.</p></div>`; }
+const notYet = () => `<button class="btn sm" data-notyet>Not yet</button>`;
 const skel = (n, w) => Array.from({length:n}, (_, k) => `<div class="skrow"><span class="sk" style="width:${w[k % w.length]}%"></span></div>`).join("");
 
 /* the sheet: verdict, its evidence, and the four actions. All of them are undoable. */
 function openProject(i){ const p = P[i], lost = state() === "lost", fl = FLOOR.find(f => f.p === p.name);
   $("#drawer").innerHTML = `<button class="x" aria-label="Close">×</button><div class="cap">Project</div><h2>${esc(p.name)}</h2>
   <div class="meta">${vs(p.v)}${p.risk ? '<span class="flag">At risk too</span>' : ""}<span>D:\\claude\\${esc(p.name.toLowerCase().replace(/ /g, "-"))}</span></div>
-  <p>${esc(p.why)}.</p>
+  <p>${esc(p.why)}.</p><div class="against"><span class="cap">The case against</span>${esc(AGAINST[p.v])}</div>
   <h5 class="cap">This week</h5><div class="il">
     <div class="ir"><span>Chat turns</span><span class="num">${p.turns}</span></div><div class="ir"><span>Bot runs</span><span class="num">${p.runs}</span></div>
     <div class="ir"><span>Commits</span><span class="num">${p.commits}</span></div><div class="ir"><span>Finished chats</span><span class="num">${p.done}</span></div></div>
@@ -351,6 +359,7 @@ function mockSwitch(){ const box = document.createElement("div"); box.id = "mock
 
 document.addEventListener("click", e => { const t = e.target;
   const u = t.closest("[data-undo]"); if(u && UNDO){ UNDO(); return; }
+  const ny = t.closest("[data-notyet]"); if(ny){ if(state() === "lost") return toast("Paused: Second Brain isn't answering."); ny.parentNode.innerHTML = ["Tonight","Tomorrow","Next week","Pick date"].map(w => `<button class="btn sm" data-toast="${w === "Pick date" ? "In the real app this opens a date picker." : "Hidden until "+w.toLowerCase()+". Undo stays until your next action."}">${w}</button>`).join(""); return; }
   const a = t.closest("[data-act]"); if(a){ act(a.dataset.act, +a.dataset.i); return; }
   const m = t.closest("[data-toast]"); if(m){ toast(state() === "lost" && m.closest(".dr,.nt") ? "Paused: Second Brain isn't answering." : m.dataset.toast); return; }
   if(t.closest("#drawer .x")){ $("#drawer").classList.remove("open"); return; }
@@ -374,7 +383,7 @@ function doorTile(s){
   if(s === "loading") return `<div class="tile">${head}${skel(5, [80, 64, 74, 52, 70])}</div>`;
   return `<div class="tile">${head}${DOOR.map(d => { const p = byName(d.p), old = !/hour/.test(d.wait);
     const acts = d.kind === "bot" ? `<button class="btn sm pri" data-toast="Queued: the bot runs within the hour, on its own branch.">Run it</button><button class="btn sm" data-toast="Skipped. The planner won't suggest it again this week.">Skip</button>`
-      : `<button class="btn sm pri" data-toast="Copied the command to reopen this chat.">${d.kind === "cut" ? "Reopen" : "Answer"}</button><button class="btn sm" data-toast="Snoozed until tomorrow morning.">Later</button>`;
+      : `<button class="btn sm pri" data-toast="Copied the command to reopen this chat.">${d.kind === "cut" ? "Reopen" : "Answer"}</button>${notYet()}`;
     return `<div class="dr"><span class="age${old ? "" : " new"}">${d.wait}</span><button data-p="${p.i}"><b>${esc(d.p)}</b><span class="q">${esc(d.q)}</span></button><div class="acts">${acts}</div></div>`; }).join("")}</div>`; }
 function reviewTile(s){
   const list = active(), needs = list.filter(p => NEEDS.includes(p.v)), parked = P.filter(p => p.parked);
@@ -384,10 +393,10 @@ function reviewTile(s){
   if(FILTER === "parked") return `<div class="tile">${head}<div class="vcols" style="columns:1"><div class="vg"><div class="il">${parked.map(p => `<div class="pr" style="grid-template-columns:auto minmax(0,1fr) auto"><b>${esc(p.name)}</b><span class="why">${esc(p.why)}</span><button class="btn sm" data-act="unpark" data-i="${p.i}">Bring back</button></div>`).join("") || '<div class="pr"><span class="why">Nothing is parked.</span></div>'}</div><p class="vnote">Parked projects leave the review and the planner. Their folders are untouched.</p></div></div></div>`;
   const groups = ORDER.map(v => [v, list.filter(p => p.v === v)]).filter(g => g[1].length && (FILTER === "all" || NEEDS.includes(g[0])));
   return `<div class="tile">${head}<div class="vcols">${groups.map(([v, ps]) => {
-    const compact = v === "idle" || v === "unstaffed";
-    const body = compact ? `<div class="chips">${ps.map(p => `<button data-p="${p.i}">${esc(p.name)}<small>${v === "idle" ? esc(p.short) : ""}</small></button>`).join("")}</div>`
+    const compact = v === "idle" || v === "unstaffed" || v === "unknown";
+    const body = compact ? `<div class="chips">${ps.map(p => `<button data-p="${p.i}">${esc(p.name)}<small>${v === "idle" ? esc(p.short) : v === "unknown" ? "new" : ""}</small></button>`).join("")}</div>`
       : ps.map(p => `<button class="pr" data-p="${p.i}"><b>${esc(p.name)}</b><span>${p.focus ? '<span class="star" title="In focus">★</span>' : ""}${p.risk ? ' <span class="flag">At risk</span>' : ""}</span><span class="why">${esc(p.why)}</span>${ic("chev")}</button>`).join("");
-    return `<div class="vg"><div class="vh">${vs(v)}<span class="n">${ps.length}</span></div><div class="il">${body}</div>${compact ? `<p class="vnote">${v === "idle" ? "Days since anything happened. Park the ones you've let go." : "Folders with no chat and no bot. Staff one with a bot, or park it."}</p>` : ""}</div>`; }).join("")}</div></div>`; }
+    return `<div class="vg"><div class="vh">${vs(v)}<span class="n">${ps.length}</span></div><div class="il">${body}</div></div>`; }).join("")}</div></div>`; }
 function resTile(s){
   const head = `<div class="th"><h3>Resources this week</h3><span class="rt">Monday to now</span></div>`;
   if(s === "loading") return `<div class="tile">${head}${skel(6, [70, 55, 62, 48, 66, 58])}</div>`;
