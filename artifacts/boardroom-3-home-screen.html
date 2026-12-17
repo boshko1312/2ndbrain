@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Boardroom home screen</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;
+  --bg:#05070e;--bg2:#1c1c1e;--bg3:#2c2c2e;--fill:rgba(120,120,128,.24);--fill2:rgba(120,120,128,.16);
+  --sep:rgba(84,84,88,.6);--hair:rgba(255,255,255,.09);
+  --ink:#fff;--ink-2:rgba(235,235,245,.72);--ink-3:rgba(235,235,245,.48);--ink-4:rgba(235,235,245,.28);
+  --mat:rgba(30,30,32,.74);--mat-blur:saturate(180%) blur(28px);
+  --accent:#40e0c0;--green:#30d158;--yellow:#ffd60a;--orange:#ff9f0a;--blue:#0a84ff;--red:#ff453a;--pink:#ff375f;
+  --text:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,system-ui,sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Inter,system-ui,sans-serif;
+  --gl:max(16px,env(safe-area-inset-left,0px));--gr:max(16px,env(safe-area-inset-right,0px));--rail:228px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(1200px 700px at 70% 10%,rgba(40,60,110,.16),transparent 70%),radial-gradient(900px 600px at 20% 90%,rgba(30,45,90,.12),transparent 70%),var(--bg);color:var(--ink);font:14px/1.45 var(--text);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3,h4{font-family:var(--display);margin:0}
+.cap{font:600 11px/1.2 var(--text);letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.num{font-variant-numeric:tabular-nums}
+.mat{background:var(--mat);-webkit-backdrop-filter:var(--mat-blur);backdrop-filter:var(--mat-blur);border:.5px solid var(--hair);box-shadow:0 12px 40px rgba(0,0,0,.5)}
+#app{position:relative;height:100%;display:grid;grid-template-columns:var(--rail) minmax(0,1fr)}
+#nav{display:flex;flex-direction:column;gap:1px;padding:14px 10px 12px var(--gl);background:rgba(28,28,30,.72);border-right:.5px solid var(--sep);min-width:0}
+#brand{font:700 15px var(--display);letter-spacing:-.01em;padding:4px 8px 12px}
+#brand small{display:block;font:400 11px var(--text);color:var(--ink-3);margin-top:2px}
+#searchBtn{display:flex;align-items:center;gap:7px;margin:0 0 10px;padding:6px 9px;border-radius:9px;background:var(--fill2);color:var(--ink-3);font-size:13px}
+#searchBtn kbd{margin-left:auto;font:11px var(--text);color:var(--ink-4)}
+svg.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#nav .nv{display:flex;align-items:center;gap:9px;padding:6px 9px;border-radius:8px;color:var(--ink);font-size:13.5px}
+#nav .nv svg{color:var(--accent)}
+#nav .nv:hover{background:var(--fill2)}
+#nav .nv.on{background:var(--fill)}
+#nav .badge{margin-left:auto;font:12px var(--text);color:var(--ink-3);font-variant-numeric:tabular-nums}
+#nav .sp{flex:1}
+#demoNote{font:11px/1.45 var(--text);color:var(--ink-4);padding:8px}
+#main{position:relative;min-width:0;min-height:0;overflow:hidden}
+.view{position:absolute;inset:0;overflow:auto;padding:24px var(--gr) 18px 30px}
+.view>header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px}
+.view>header h1{font-size:32px;font-weight:700;letter-spacing:-.022em;line-height:1.1}
+.view>header p{margin:6px 0 0;color:var(--ink-2);font-size:15px;max-width:72ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 14px;border-radius:9px;font:500 13.5px var(--text);color:var(--ink);background:var(--fill);white-space:nowrap}
+.btn:hover{background:rgba(120,120,128,.36)}
+.btn.pri{background:var(--accent);color:#000;font-weight:600}
+.btn.sm{padding:4px 11px;font-size:12.5px;border-radius:999px}
+.btn:disabled{opacity:.4;cursor:default}
+.link{color:var(--accent);font-size:12.5px}
+.link:hover{text-decoration:underline}
+.seg{display:flex;padding:2px;border-radius:9px;background:var(--fill)}
+.seg button{flex:1 1 0;min-width:0;padding:4px 12px;border-radius:7px;font-size:12.5px;text-align:center;white-space:nowrap}
+.seg button.on{background:#636366;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.il{background:var(--fill2);border-radius:11px;overflow:hidden}
+.ir{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:40px;padding:6px 12px;font-size:13.5px;border-top:.5px solid var(--sep)}
+.ir:first-child{border-top:0}
+.ir small{display:block;font-size:12px;color:var(--ink-3)}
+button.ir:hover{background:var(--fill2)}
+.ir.red{color:#ff8278}
+.tg{position:relative;width:44px;height:26px;border-radius:13px;background:rgba(120,120,128,.32);flex:none;transition:background .18s}
+.tg::after{content:"";position:absolute;left:2px;top:2px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);transition:transform .18s}
+.tg[aria-pressed="true"]{background:var(--green)}
+.tg[aria-pressed="true"]::after{transform:translateX(18px)}
+.step{display:flex;align-items:center;background:var(--fill);border-radius:9px;flex:none}
+.step button{width:34px;height:28px;text-align:center;font-size:17px;color:var(--ink)}
+.step b{min-width:22px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+/* verdict shapes: one shape per verdict, so colour is never the only signal */
+.vs{display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--text);color:var(--c);white-space:nowrap}
+.vs i{width:9px;height:9px;flex:none;background:var(--c)}
+.v-well{--c:var(--green)} .v-well i{border-radius:50%}
+.v-waiting{--c:var(--yellow)} .v-waiting i{border-radius:2px;transform:rotate(45deg) scale(.92)}
+.v-stuck{--c:var(--orange)} .v-stuck i{background:none;border:2px solid var(--c);border-radius:50%}
+.v-burning{--c:var(--red)} .v-burning i{width:10px;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.v-risk{--c:var(--pink)} .v-risk i{background:none;border:2px solid var(--c);border-radius:2px}
+.v-unknown{--c:#8e8ef0} .v-unknown i{background:none;border:1.5px dotted var(--c);border-radius:2px}
+.v-idle{--c:var(--ink-3)} .v-idle i{background:none;border:1.5px solid var(--c);border-radius:50%}
+.v-unstaffed{--c:var(--ink-4)} .v-unstaffed i{background:none;border:1.5px dashed var(--c);border-radius:50%}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none;box-shadow:0 0 0 0 rgba(48,209,88,.6);animation:beat 2s ease-out infinite}
+@keyframes beat{0%{box-shadow:0 0 0 0 rgba(48,209,88,.55)}70%{box-shadow:0 0 0 7px rgba(48,209,88,0)}100%{box-shadow:0 0 0 0 rgba(48,209,88,0)}}
+.fresh{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;font-size:12.5px;color:var(--ink-2);white-space:nowrap;box-shadow:none}
+.fresh i{width:8px;height:8px;border-radius:50%;background:var(--green)}
+.banner{display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:12px;margin:-6px 0 12px;font-size:13.5px;box-shadow:none}
+.banner b{font-weight:600}
+.banner .btn{margin-left:auto}
+.banner.stale{background:color-mix(in srgb,var(--yellow) 13%,var(--bg2));border-color:color-mix(in srgb,var(--yellow) 30%,transparent)}
+.banner.lost{background:color-mix(in srgb,var(--red) 15%,var(--bg2));border-color:color-mix(in srgb,var(--red) 35%,transparent)}
+.banner svg{flex:none}
+.sk{display:block;height:11px;border-radius:6px;background:linear-gradient(90deg,var(--bg3) 0,#3a3a3c 40%,var(--bg3) 80%);background-size:300% 100%;animation:sh 1.4s linear infinite}
+@keyframes sh{from{background-position:100% 0}to{background-position:-100% 0}}
+.quiet{color:var(--ink-3);font-size:13.5px}
+.star{color:var(--yellow);font-size:12px}
+.flag{font:600 10.5px var(--text);color:var(--pink);background:color-mix(in srgb,var(--pink) 16%,transparent);padding:1px 7px;border-radius:999px;white-space:nowrap}
+/* detail sheet */
+#drawer{position:absolute;top:10px;right:10px;bottom:10px;width:min(400px,calc(100% - 20px));border-radius:18px;padding:18px 18px 26px 20px;overflow:auto;transform:translateX(calc(100% + 24px));transition:transform .28s cubic-bezier(.2,.8,.2,1);z-index:20}
+#drawer.open{transform:none}
+#drawer .x{position:absolute;right:14px;top:14px;width:28px;height:28px;border-radius:50%;background:var(--fill);font-size:16px;color:var(--ink-2);text-align:center}
+#drawer h2{font:700 22px var(--display);letter-spacing:-.015em;margin:6px 36px 8px 0}
+#drawer .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--ink-3);align-items:center}
+#drawer p{color:var(--ink-2);font-size:14.5px;margin:12px 0}
+#drawer .against{font-size:13.5px;color:var(--ink-2);background:var(--fill2);border-radius:11px;padding:9px 12px}
+#drawer .against .cap{display:block;margin-bottom:3px}
+#drawer h5{margin:20px 4px 6px}
+.fine,#drawer p.fine{font-size:11.5px;color:var(--ink-3);margin-top:18px}
+#toast{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;padding:9px 16px;border-radius:999px;font-size:13.5px;max-width:calc(100% - 32px);white-space:nowrap}
+#toast .link{margin-left:12px;font-size:13.5px;font-weight:600}
+#mock{position:fixed;right:14px;bottom:14px;z-index:70;display:flex;align-items:center;gap:2px;padding:4px;border-radius:12px;font-size:12px;box-shadow:none}
+#mock span{padding:0 8px;color:var(--ink-3)}
+#mock button{padding:4px 9px;border-radius:8px;color:var(--ink-2)}
+#mock button[aria-pressed="true"]{background:var(--fill);color:var(--ink)}
+.tbar{display:none}
+@media (max-width:820px){
+  body{overflow:hidden}
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  #nav{order:2;flex-direction:row;gap:0;padding:5px var(--gr) 5px var(--gl);border-right:0;border-top:.5px solid var(--sep);background:rgba(28,28,30,.86);-webkit-backdrop-filter:var(--mat-blur);backdrop-filter:var(--mat-blur)}
+  #brand,#demoNote,#nav .sp,#searchBtn,#nav .nv.wide{display:none}
+  #nav .nv{flex:1 1 0;flex-direction:column;gap:2px;padding:4px 0 2px;font-size:10px;color:var(--ink-3);position:relative;min-width:0}
+  #nav .nv svg{color:inherit;width:23px;height:23px}
+  #nav .nv.on{background:none;color:var(--accent)}
+  #nav .badge{position:absolute;top:0;left:calc(50% + 6px);margin:0;min-width:16px;padding:0 4px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;line-height:16px;text-align:center}
+  #nav .badge:empty{display:none}
+  .view{padding:16px var(--gr) 30px var(--gl)}
+  .view>header{flex-direction:column;align-items:flex-start;gap:10px}
+  .view>header h1{font-size:30px}
+  #drawer{top:auto;left:0;right:0;bottom:0;height:82%;width:100%;border-radius:20px 20px 0 0;transform:translateY(104%);padding:22px var(--gr) 28px var(--gl)}
+  #drawer::before{content:"";position:absolute;top:7px;left:50%;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:rgba(235,235,245,.3)}
+  #mock{top:auto;bottom:78px;right:8px;left:8px;justify-content:center;flex-wrap:wrap}
+  #mock span{display:none}
+  #toast{bottom:12px;white-space:normal}
+}
+@media (prefers-reduced-motion:reduce){.live-dot,.sk{animation:none}#drawer,.tg,.tg::after{transition:none}}
+.empty{max-width:520px;margin:9vh auto 0;text-align:center}
+.empty .eico{width:64px;height:64px;margin:0 auto 16px;border-radius:16px;background:var(--bg2);display:flex;align-items:center;justify-content:center;color:var(--accent)}
+.empty .eico svg{width:30px;height:30px}
+.empty h2{font:700 22px var(--display);margin-bottom:8px}
+.empty p{color:var(--ink-2);font-size:15px;margin:0 0 18px}
+.empty .eacts{display:flex;gap:10px;justify-content:center;margin-bottom:22px}
+.skrow{display:flex;align-items:center;min-height:42px;padding:0 16px;border-top:.5px solid var(--sep)}
+.skrow:first-child{border-top:0}
+
+svg.g{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
+.vg2{display:inline-flex;color:var(--c)}
+.view>header{margin-bottom:14px}
+.kpis{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.kp{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 9px;border-radius:999px;background:var(--bg2);font:600 16px var(--display);font-variant-numeric:tabular-nums}
+.kp svg{width:18px;height:18px;color:var(--c)}
+.kp small{font:500 12px var(--text);color:var(--ink-3)}
+.fresh2{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:var(--bg2);font:600 13px var(--text);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.fresh2.st{color:var(--yellow)} .fresh2.ls{color:#ff8278}
+.bn2{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:12px;margin:-4px 0 14px;font-size:13.5px}
+.bn2 span{color:var(--ink-2)} .bn2 .btn{margin-left:auto}
+.bn2.st{background:color-mix(in srgb,var(--yellow) 14%,var(--bg2));color:var(--yellow)}
+.bn2.ls{background:color-mix(in srgb,var(--red) 16%,var(--bg2));color:#ff8278}
+
+/* app icon */
+.app2{position:relative;display:flex;flex-direction:column;align-items:center;width:76px;padding:6px 0 4px;border-radius:14px}
+.app2:hover{background:var(--fill2)}
+.ic2{position:relative;display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:14px;font:600 19px var(--display);letter-spacing:-.02em;color:#fff;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 80%,#fff 6%),color-mix(in srgb,var(--c) 50%,#000));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2),0 4px 14px rgba(0,0,0,.35)}
+.v-waiting .ic2{color:#3a2e00}
+.v-idle .ic2{background:var(--bg3);color:var(--ink-2)}
+.v-unstaffed .ic2{background:none;color:var(--ink-3);box-shadow:inset 0 0 0 1.5px rgba(235,235,245,.22)}
+.ic2 .vb{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;background:#1c1c1e;display:flex;align-items:center;justify-content:center;color:var(--c);box-shadow:0 0 0 2px var(--bg)}
+.ic2 .vb svg{width:14px;height:14px;stroke-width:2.2;vertical-align:0}
+.v-idle .ic2 .vb,.v-unstaffed .ic2 .vb{display:none}
+.ic2.on{box-shadow:0 0 0 2.5px var(--bg),0 0 0 5px var(--green),0 4px 14px rgba(0,0,0,.35);animation:glow 2s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 2.5px var(--bg),0 0 0 5px var(--green),0 0 18px 4px rgba(48,209,88,.45)}}
+.bdg{position:absolute;top:0;left:calc(50% + 16px);min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font:700 11px/20px var(--text);text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.fst{position:absolute;top:1px;left:calc(50% - 36px);width:20px;height:20px;border-radius:50%;background:var(--yellow);color:#000;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--bg)}
+.fst svg{width:12px;height:12px;fill:#000;stroke:none;vertical-align:0}
+.app2 .nm{margin-top:6px;max-width:74px;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app2 .sb{max-width:74px;font:600 11px var(--text);color:var(--ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* sheet */
+.sh2{display:flex;align-items:center;gap:14px;margin-top:4px}
+.sh2 .app2{width:auto;padding:0}
+.sh2 .ic2{width:68px;height:68px;border-radius:17px;font-size:24px}
+.sh2 h2{margin:0 0 6px!important}
+.vpill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 7px;border-radius:999px;background:color-mix(in srgb,var(--c) 18%,transparent);color:var(--c);font:600 13px var(--text)}
+.vpill svg{width:15px;height:15px}
+.why{margin-left:6px;color:var(--ink-3);vertical-align:middle}
+.short{font:600 17px var(--display)!important;color:var(--ink)!important;margin:16px 2px 12px!important}
+.st4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.st4>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:12px;background:var(--fill2);color:var(--ink-3)}
+.st4 b{font:700 20px var(--display);color:var(--ink)}
+.st4 small{font-size:11px}
+.now2{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--green) 12%,var(--fill2));font-size:13.5px}
+.now2 svg{color:var(--green)} .now2 span{flex:1;min-width:0} .now2 .num{font-weight:600;color:var(--green)}
+.now2.dr2{background:color-mix(in srgb,var(--yellow) 12%,var(--fill2))} .now2.dr2 svg,.now2.dr2 b{color:var(--yellow)}
+.acts2{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 6px;margin-top:18px}
+.acts2>button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)}
+.acts2>button>span{width:50px;height:50px;border-radius:50%;background:var(--fill);display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:20px}
+.acts2>button:hover>span{background:rgba(120,120,128,.36)}
+.acts2>button.on>span{background:var(--yellow);color:#000}
+.acts2>button.on svg{fill:#000}
+.acts2>button.red>span{color:#ff8278}
+.acts2>button.pri>span{background:var(--accent);color:#000}
+.acts2>button:disabled{opacity:.4}
+.acts2 .botc{grid-column:span 4;order:-1;display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--fill2);font-size:13px;color:var(--ink-2)}
+.acts2.two{grid-template-columns:repeat(2,1fr)}
+.acts2 .btn{grid-column:auto}
+.q2{margin:18px 2px 4px;font:600 19px/1.35 var(--display)}
+#drawer .fine svg{width:13px;height:13px;vertical-align:-2px}
+/* loading */
+.ldg{display:grid;grid-template-columns:repeat(auto-fill,76px);justify-content:center;gap:18px 10px;max-width:980px;margin:40px auto 18px}
+.ldi{width:56px;height:56px;margin:0 10px;border-radius:14px;background:var(--bg3);animation:pl 1.4s ease-in-out infinite}
+@keyframes pl{50%{opacity:.4}}
+.empty .eico svg{width:30px;height:30px;color:var(--accent)}
+.empty .btn svg{width:16px;height:16px}
+@media (prefers-reduced-motion:reduce){.ic2.on,.ldi{animation:none}}
+.gsh{display:flex;align-items:center;gap:14px;margin:6px 0 16px;color:var(--c)}
+.gsh>svg{width:52px;height:52px;stroke-width:1.6}
+.gsh h2{color:var(--ink);margin:0!important}
+.gsh .num{font:700 28px var(--display)}
+.gic{display:flex;flex-wrap:wrap;gap:6px 2px}
+.wb{display:flex;align-items:flex-end;gap:8px}
+.wbc{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.wbc b{font:700 11px var(--text);color:var(--green)}
+.wbc i{font:500 11px var(--text);color:var(--ink-3);font-style:normal}
+.wbc i.td{color:var(--ink);font-weight:700}
+.wbs{display:flex;flex-direction:column-reverse;width:100%;max-width:26px;border-radius:5px;overflow:hidden}
+.wbs span{display:block}
+.wbs.e{height:4px;background:var(--fill);border-radius:2px}
+
+.hs3{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+.spr3{display:flex;flex-wrap:wrap;gap:10px 30px;align-content:start}
+.sec3{min-width:0}
+.sh3{display:inline-flex;align-items:center;gap:6px;margin:0 0 2px 10px;padding:3px 10px 3px 7px;border-radius:999px;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);font:700 14px var(--display)}
+.sh3 svg{width:17px;height:17px}
+.ics{display:flex;flex-wrap:wrap}
+.wid{border-radius:24px;padding:16px 18px 14px;box-shadow:none}
+.wtop{display:flex;align-items:center;gap:10px;margin-bottom:12px;font:700 26px var(--display)}
+.wtop span{display:inline-flex;align-items:center;gap:6px}
+.wtop svg{width:22px;height:22px}
+.wtop .arr{color:var(--ink-4);font-weight:400}
+.dock3{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:16px;padding:12px 18px;border-radius:30px;z-index:5}
+.dk{position:relative;display:flex}
+.dk .ic2{width:58px;height:58px;--c:inherit}
+.dk .bdg{left:auto;right:-8px;top:-6px}
+.dk .kd{position:absolute;left:-6px;bottom:-6px;width:24px;height:24px;border-radius:50%;background:#1c1c1e;display:flex;align-items:center;justify-content:center;color:var(--yellow);box-shadow:0 0 0 2px #1e1e20}
+.dk .kd svg{width:14px;height:14px;vertical-align:0}
+.view.s-live,.view.s-stale,.view.s-lost{padding-bottom:120px}
+@media (max-width:1180px){.hs3{grid-template-columns:minmax(0,1fr)}.wid{max-width:420px}}
+@media (max-width:820px){.dock3{position:sticky;bottom:8px;left:auto;transform:none;margin:16px auto 0;width:max-content;max-width:100%;overflow-x:auto;gap:12px;padding:10px 14px}.dk .ic2{width:48px;height:48px}.spr3{gap:8px 14px}.app2{width:70px}}
+.side3{display:grid;gap:16px}
+.lw{display:grid;gap:4px;padding:12px}
+.lr{display:flex;align-items:center;gap:10px;padding:6px;border-radius:12px;font-size:14px}
+.lr:hover{background:var(--fill2)}
+.lr .ic2{width:36px;height:36px;border-radius:10px;font-size:13px}
+.lr>svg{color:var(--green);width:16px;height:16px}
+.lr b{flex:1;font-weight:600}
+.lr .num{font:700 17px var(--display);color:var(--green)}
+.spr3 .app2{width:100px}
+.spr3 .ic2{width:72px;height:72px;border-radius:18px;font-size:25px}
+.spr3 .bdg{left:calc(50% + 22px)}
+.spr3 .fst{left:calc(50% - 44px)}
+.spr3 .app2 .nm{font-size:13px;max-width:96px}
+@media (max-width:820px){.spr3 .app2{width:76px}.spr3 .ic2{width:56px;height:56px;font-size:19px;border-radius:14px}.spr3 .bdg{left:calc(50% + 16px)}}
+
+</style>
+</head>
+<body>
+<script>
+{
+"use strict";
+/* Boardroom mockup. Everything here is made-up example data: no real projects, chats or folders. */
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const V = {burning:"Burning", stuck:"Stuck", waiting:"Waiting on you", risk:"At risk", well:"Doing well", unknown:"Not enough to judge", idle:"Idle", unstaffed:"Unstaffed"};
+/* the strongest case against each verdict, shown on the sheet so a verdict is never taken on trust */
+const AGAINST = {burning:"Long chats with nothing committed are normal while chasing a hard bug.", stuck:"It may be finished, and the chat just stopped without saying so.", waiting:"The question may already be answered somewhere the app can't see, like a call or another chat.", risk:"The audit reads files, not intent. The finding may be test data.", well:"Commits count, not what they do. Busy is not the same as closer to done.", unknown:"Two days of data. Give it a week before judging.", idle:"Quiet can be on purpose: finished, or waiting on someone else.", unstaffed:"Some folders are archives and never need a chat."};
+const ORDER = Object.keys(V);
+const vs = v => `<span class="vs v-${v}"><i></i>${V[v]}</span>`;
+/* name, verdict, reason, short reason, chat turns, bot runs, commits, finished chats (this week), flags: f focus, r at risk too */
+const P = [
+  ["Lantern","well","4 commits and a finished chat since Monday","4 commits",61,2,4,1,"f"],
+  ["Pixel Forge","well","Save system landed yesterday, 2 commits today","6 commits",48,0,6,2,""],
+  ["Cobalt API","well","A bot finished 2 tasks; 3 commits this week","3 commits",9,4,3,0,"f"],
+  ["Tidepool","well","Busy today; 2 commits on Tuesday","2 commits",18,0,2,0,""],
+  ["Quill","well","A bot wrote the parser tests yesterday","bot landed",3,2,1,0,""],
+  ["Kestrel","well","One chat finished yesterday","1 finished",6,0,0,1,""],
+  ["Quarry","well","2 commits and a finished chat this week","2 commits",12,0,2,1,""],
+  ["Ridge","burning","96 chat turns this week, nothing committed or finished","96 turns, 0 in",96,0,0,0,""],
+  ["Tandem","burning","4 bot runs and 31 turns, nothing landed","4 runs, 0 in",31,4,0,0,"r"],
+  ["Umbra game","burning","58 turns this week for one commit","58 turns, 1 in",58,0,1,0,""],
+  ["Saffron","stuck","Cut off mid-work 4 days ago, nothing since","cut off 4 d",7,0,0,0,""],
+  ["Indigo","stuck","Cut off mid-work 2 days ago","cut off 2 d",4,0,0,0,""],
+  ["Meridian","waiting","A chat has waited on you for 9 days","waits 9 d",0,0,0,0,""],
+  ["Orchard CRM","waiting","A chat asked you a question 4 days ago","waits 4 d",5,0,0,0,"r"],
+  ["Juniper","waiting","Waiting 2 days for your pick on the logo","waits 2 d",22,0,0,2,""],
+  ["Northwind shop","risk","No remote: the code lives only on this PC","no remote",14,1,3,0,""],
+  ["Atlas notes","risk","No git, so changes can't be undone","no git",11,0,0,0,""],
+  ["Willow","risk","Audit: 2 secrets found in config files","audit",0,0,0,0,""],
+  ["Pebble","idle","Last touched 8 days ago","8 d",0,0,0,0,""],
+  ["Vesper","idle","Last touched 12 days ago","12 d",0,0,0,0,""],
+  ["Yarrow","idle","Last touched 15 days ago","15 d",0,0,0,0,""],
+  ["Thistle","idle","Last touched 17 days ago","17 d",0,0,0,0,"r"],
+  ["Zephyr","idle","Last touched 19 days ago","19 d",0,0,0,0,""],
+  ["Beacon","idle","Last touched 26 days ago","26 d",0,0,0,0,"r"],
+  ["Cinder","idle","Last touched 33 days ago","33 d",0,0,0,0,""],
+  ["Driftwood","idle","Last touched 41 days ago","41 d",0,0,0,0,""],
+  ["Ember site","idle","Last touched 52 days ago","52 d",0,0,0,0,""],
+  ["Fjord","idle","Last touched 64 days ago","64 d",0,0,0,0,""],
+  ["Garnet","idle","Last touched 80 days ago","80 d",0,0,0,0,""],
+  ["Hollow","idle","Last touched 95 days ago","95 d",0,0,0,0,""],
+  ["Larch","unstaffed","A folder with no chat and no bot yet","no chats",0,0,0,0,""],
+  ["Moss","unstaffed","A folder with no chat and no bot yet","no chats",0,0,0,0,""],
+  ["Nimbus","unstaffed","A folder with no chat and no bot yet","no chats",0,0,0,0,""],
+  ["Opal","unstaffed","A folder with no chat and no bot yet","no chats",0,0,0,0,""],
+  ["Lumen","unknown","Started 2 days ago: 1 chat, no commits yet","new",9,0,0,0,""],
+  ["Sorrel","unknown","Folder made yesterday, one short chat","new",3,0,0,0,""],
+  ["Rook","idle","Parked 3 weeks ago","parked",0,0,0,0,"p"],
+  ["Sable","idle","Parked 2 months ago","parked",0,0,0,0,"p"],
+  ["Wren","idle","Parked 5 months ago","parked",0,0,0,0,"p"]
+].map((r, i) => ({i, name:r[0], v:r[1], why:r[2], short:r[3], turns:r[4], runs:r[5], commits:r[6], done:r[7], focus:r[8].includes("f"), risk:r[8].includes("r"), parked:r[8].includes("p"), bots:r[8].includes("f") ? 2 : r[5] ? 1 : 0}));
+const byName = n => P.find(p => p.name === n);
+const FLOOR = [
+  {p:"Lantern", who:"Chat", what:"Rewriting the checkout form's validation", min:14, sec:3},
+  {p:"Tidepool", who:"Chat", what:"Running the test suite, a long step", min:22, sec:41},
+  {p:"Pixel Forge", who:"Chat", what:"Fixing the load button on the save screen", min:1, sec:12, match:"Desktop app chat, matched by the files it touches"},
+  {p:"Cobalt API", who:"Bot", what:"Drafting the rate-limit section of the README", min:3, sec:55}
+];
+const DOOR = [
+  {p:"Meridian", q:"Pick the pricing page: one plan or three?", wait:"9 days", kind:"ask"},
+  {p:"Saffron", q:"Stopped mid-change on the image cleanup.", wait:"4 days", kind:"cut"},
+  {p:"Orchard CRM", q:"Which field holds the customer's tax ID?", wait:"4 days", kind:"ask"},
+  {p:"Juniper", q:"Is logo direction B the one to finish?", wait:"2 days", kind:"ask"},
+  {p:"Lantern", q:"Try the checkout on your phone and say if it feels right.", wait:"3 hours", kind:"ask"},
+  {p:"Quill", q:"A bot can write tests for the date helpers. Run it?", wait:"1 hour", kind:"bot"}
+];
+const days = p => +(p.short.match(/\d+/) || [0])[0];
+const active = () => P.filter(p => !p.parked).sort((a, b) => ORDER.indexOf(a.v)-ORDER.indexOf(b.v) || (a.v === "waiting" || a.v === "stuck" ? days(b)-days(a) : a.v === "idle" ? days(a)-days(b) : b.turns-a.turns));
+const state = () => document.body.dataset.state || "live";
+const sum = k => P.reduce((a, p) => a+p[k], 0);
+
+/* the shell: the same sidebar and phone tab bar as the rest of Second Brain OS */
+const IC = {
+  board:'<rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/>',
+  now:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  field:'<circle cx="12" cy="12" r="2.6"/><circle cx="5" cy="6.5" r="1.4"/><circle cx="19" cy="8" r="1.4"/><circle cx="8" cy="19.5" r="1.4"/><path d="M9.9 10.4 6.2 7.4M14.4 11 17.7 8.7M10.7 14.3 8.6 18.2"/>',
+  timeline:'<path d="M5 19v-7M10 19V5M15 19v-5M20 19V9"/>',
+  projects:'<path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  inbox:'<path d="M4 13.5 6.2 6h11.6L20 13.5v4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5zM4 13.5h4.5a3.5 3.5 0 0 0 7 0H20"/>',
+  sources:'<ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5V12c0 1.7 3.1 3 7 3s7-1.3 7-3V6.5M5 12v5.5c0 1.7 3.1 3 7 3s7-1.3 7-3V12"/>',
+  warn:'<path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2v.1"/>',
+  plug:'<path d="M9 3.5v4M15 3.5v4M7 7.5h10v3a5 5 0 0 1-10 0zM12 15.5v5"/>',
+  chev:'<path d="m9.5 6 6 6-6 6"/>'
+};
+const ic = (k, cls = "ic") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+function shell(){
+  const nav = [["board","Boardroom",DOOR.length],["now","Now",""],["field","Field",""],["timeline","Timeline","",1],["projects","Projects",""],["inbox","Inbox",12],["sources","Sources","",1]];
+  document.body.insertAdjacentHTML("afterbegin", `<div id="app"><nav id="nav" aria-label="Sections"><div id="brand">Second Brain OS<small>Example data · mockup</small></div>
+  <button id="searchBtn" data-toast="Search is not part of this mockup."><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Search</span><kbd>⌘K</kbd></button>
+  ${nav.map(n => `<button class="nv${n[0] === "board" ? " on" : ""}${n[3] ? " wide" : ""}" data-toast="This mockup only shows the Boardroom.">${ic(n[0])}<span>${n[1]}</span><span class="badge">${n[2]}</span></button>`).join("")}
+  <div class="sp"></div><div id="demoNote">A mockup of the Boardroom page. The projects, chats and numbers are made up.</div></nav>
+  <main id="main"><section class="view" id="board"></section><aside id="drawer" class="mat" aria-label="Project details"></aside><div id="toast" class="mat" role="status" hidden></div></main></div>`);
+}
+
+/* freshness: always say how old the data is */
+function fresh(){ const s = state();
+  if(s === "loading") return `<span class="fresh mat"><span class="sk" style="width:8px;height:8px;border-radius:50%"></span>Reading 214 chats and 37 folders</span>`;
+  if(s === "stale") return `<span class="fresh mat"><i style="background:var(--yellow)"></i><span>Data from 14:02, 3 hours old</span></span>`;
+  if(s === "lost") return `<span class="fresh mat"><i style="background:var(--red)"></i><span>No contact since 17:42</span></span>`;
+  if(s === "empty") return "";
+  return `<span class="fresh mat"><i class="live-dot"></i><span>Live, updated <span id="ago">20</span> s ago</span></span>`; }
+function banner(){ const s = state();
+  if(s === "stale") return `<div class="banner stale mat">${ic("warn")}<span><b>Second Brain was off from 14:02 to 17:10.</b> What you see is from 14:02. It is catching up now and this note goes away when it has.</span></div>`;
+  if(s === "lost") return `<div class="banner lost mat">${ic("plug")}<span><b>The page lost contact with Second Brain at 17:42.</b> Nothing below is changing, and actions are paused. Run start.cmd on your PC to bring it back.</span><button class="btn sm" data-toast="Trying again… still no answer.">Try again</button></div>`;
+  return ""; }
+function subtitle(){ const s = state(), burn = active().filter(p => p.v === "burning").length;
+  if(s === "loading") return "Reading your project folders and chats. This takes a few seconds the first time.";
+  if(s === "empty") return "Every folder in your projects folder will show up here with a verdict.";
+  return `${s === "live" ? FLOOR.length+" at work right now. " : ""}${DOOR.length} things wait on you, the oldest for 9 days. ${burn} projects are burning time.`; }
+function emptyState(){ return `<div class="empty"><div class="eico">${ic("projects")}</div><h2>No projects yet</h2><p>Second Brain looks for project folders in <b>D:\\claude</b> and found none. Pick the folder that holds your projects; each folder inside it becomes a project here.</p><div class="eacts"><button class="btn pri" data-toast="In the real app this opens a folder picker.">Choose the projects folder</button><button class="btn" data-toast="In the real app this opens Settings.">Settings</button></div><p class="fine">The Boardroom only reads your folders. It never writes in them.</p></div>`; }
+const notYet = () => `<button class="btn sm" data-notyet>Not yet</button>`;
+const skel = (n, w) => Array.from({length:n}, (_, k) => `<div class="skrow"><span class="sk" style="width:${w[k % w.length]}%"></span></div>`).join("");
+
+/* the sheet: verdict, its evidence, and the four actions. All of them are undoable. */
+function openProject(i){ const p = P[i], lost = state() === "lost", fl = FLOOR.find(f => f.p === p.name);
+  $("#drawer").innerHTML = `<button class="x" aria-label="Close">×</button><div class="cap">Project</div><h2>${esc(p.name)}</h2>
+  <div class="meta">${vs(p.v)}${p.risk ? '<span class="flag">At risk too</span>' : ""}<span>D:\\claude\\${esc(p.name.toLowerCase().replace(/ /g, "-"))}</span></div>
+  <p>${esc(p.why)}.</p><div class="against"><span class="cap">The case against</span>${esc(AGAINST[p.v])}</div>
+  <h5 class="cap">This week</h5><div class="il">
+    <div class="ir"><span>Chat turns</span><span class="num">${p.turns}</span></div><div class="ir"><span>Bot runs</span><span class="num">${p.runs}</span></div>
+    <div class="ir"><span>Commits</span><span class="num">${p.commits}</span></div><div class="ir"><span>Finished chats</span><span class="num">${p.done}</span></div></div>
+  ${fl ? `<h5 class="cap">Working now</h5><div class="il"><div class="ir"><span>${esc(fl.what)}<small>${fl.who} · ${fl.min} min${fl.match ? " · "+esc(fl.match) : ""}</small></span>${fl.match ? '<button class="link" data-toast="In the real app you pick the right project, and it is remembered.">Wrong project?</button>' : ""}</div></div>` : ""}
+  <h5 class="cap">What you can do</h5><div class="il">
+    <div class="ir"><span>Focus<small>Goes to the top. The planner picks for it first.</small></span><button class="tg" data-act="focus" data-i="${i}" aria-pressed="${p.focus}" aria-label="Focus" ${lost ? "disabled" : ""}></button></div>
+    <div class="ir"><span>Bot runs a day<small>Shared cap: 6 a day across all projects</small></span><span class="step"><button data-act="less" data-i="${i}" aria-label="Fewer" ${lost ? "disabled" : ""}>−</button><b>${p.bots}</b><button data-act="more" data-i="${i}" aria-label="More" ${lost ? "disabled" : ""}>+</button></span></div>
+    <button class="ir" data-toast="Copied: claude --resume 3f9a… Paste it in a terminal opened in the project folder."><span>Open the last chat<small>The desktop app can't be opened from here, so this copies the resume command</small></span>${ic("chev")}</button>
+    <button class="ir" data-toast="In the real app this opens the folder in Explorer."><span>Show the folder</span>${ic("chev")}</button>
+    <button class="ir red" data-act="${p.parked ? "unpark" : "park"}" data-i="${i}" ${lost ? "disabled" : ""}><span>${p.parked ? "Bring it back" : "Park it"}<small>${p.parked ? "It returns to the review." : "Hides it from the review. Nothing on disk changes."}</small></span></button></div>
+  <p class="fine">Every change here is saved as an event in your record and can be undone. The Boardroom never writes in your project folders.</p>`;
+  $("#drawer").classList.add("open"); }
+let UNDO = null, tT = 0;
+function toast(s, undo){ const t = $("#toast"); UNDO = undo || null; t.innerHTML = esc(s)+(undo ? '<button class="link" data-undo>Undo</button>' : ""); t.hidden = false; clearTimeout(tT); tT = setTimeout(() => { t.hidden = true; UNDO = null; }, undo ? 6000 : 3200); }
+function act(a, i){ const p = P[i];
+  if(state() === "lost") return toast("Paused: Second Brain isn't answering.");
+  const was = {focus:p.focus, bots:p.bots, parked:p.parked}, undo = () => { Object.assign(p, was); render(); if($("#drawer").classList.contains("open")) sheet(i); toast("Undone."); };
+  if(a === "focus"){ p.focus = !p.focus; toast(p.focus ? `${p.name} is in focus.` : `${p.name} is out of focus.`, undo); }
+  if(a === "more"){ if(p.bots >= 6) return toast("6 a day is the most."); p.bots++; toast(`${p.name}: ${p.bots} bot run${p.bots === 1 ? "" : "s"} a day.`, undo); }
+  if(a === "less"){ if(!p.bots) return toast("Already at none."); p.bots--; toast(`${p.name}: ${p.bots ? p.bots+" bot run"+(p.bots === 1 ? "" : "s")+" a day" : "no bot runs"}.`, undo); }
+  if(a === "park"){ p.parked = true; $("#drawer").classList.remove("open"); toast(`Parked ${p.name}. Nothing on disk changed.`, undo); }
+  if(a === "unpark"){ p.parked = false; $("#drawer").classList.remove("open"); toast(`${p.name} is back in the review.`, undo); }
+  render(); if(a !== "park" && a !== "unpark") sheet(i); }
+
+function mockSwitch(){ const box = document.createElement("div"); box.id = "mock"; box.className = "mat";
+  box.innerHTML = "<span>Mockup state</span>"+[["live","Live"],["loading","Loading"],["empty","Empty"],["stale","Stale"],["lost","Lost contact"]].map(s => `<button data-s="${s[0]}" aria-pressed="${s[0] === "live"}">${s[1]}</button>`).join("");
+  box.onclick = e => { const b = e.target.closest("button"); if(!b) return; document.body.dataset.state = b.dataset.s; box.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); };
+  document.body.append(box); }
+
+document.addEventListener("click", e => { const t = e.target;
+  const u = t.closest("[data-undo]"); if(u && UNDO){ UNDO(); return; }
+  const ny = t.closest("[data-notyet]"); if(ny){ if(state() === "lost") return toast("Paused: Second Brain isn't answering."); ny.parentNode.innerHTML = ["Tonight","Tomorrow","Next week","Pick date"].map(w => `<button class="btn sm" data-toast="${w === "Pick date" ? "In the real app this opens a date picker." : "Hidden until "+w.toLowerCase()+". Undo stays until your next action."}">${w}</button>`).join(""); return; }
+  const a = t.closest("[data-act]"); if(a){ act(a.dataset.act, +a.dataset.i); return; }
+  const m = t.closest("[data-toast]"); if(m){ toast(state() === "lost" && m.closest(".dr,.nt") ? "Paused: Second Brain isn't answering." : m.dataset.toast); return; }
+  if(t.closest("#drawer .x")){ $("#drawer").classList.remove("open"); return; }
+  const dd = t.closest("[data-door]"); if(dd){ doorSheet(+dd.dataset.door); return; }
+  const o = t.closest("[data-p]"); if(o){ sheet(+o.dataset.p); return; }
+  if(!t.closest("#drawer") && !t.closest("#toast") && !t.closest("#mock")) $("#drawer").classList.remove("open"); });
+document.addEventListener("keydown", e => { if(e.key === "Escape") $("#drawer").classList.remove("open"); });
+let secs = 20; setInterval(() => { secs = secs >= 29 ? 1 : secs+1; const a = $("#ago"); if(a) a.textContent = secs; FLOOR.forEach(f => { f.sec++; if(f.sec > 59){ f.sec = 0; f.min++; } }); $$("[data-clock]").forEach(el => { const f = FLOOR[+el.dataset.clock]; el.textContent = f.min+":"+String(f.sec).padStart(2, "0"); }); }, 1000);
+
+/* Icon-first layer shared by the five directions: glyphs, app icons, the header chips, the visual sheet, states. */
+const GL = {
+  chat:'<path d="M4 5.5h16v10H9.5L5 19.5v-4H4z"/>',
+  bot:'<rect x="5" y="8.5" width="14" height="10.5" rx="3"/><path d="M12 4.5v4M9.5 13.5v.5M14.5 13.5v.5"/>',
+  flame:'<path d="M12 3.5c.8 3.6 5.2 5.3 5.2 10a5.2 5.2 0 0 1-10.4 0c0-2.4 1.3-3.6 2-5.1 1 1.6 2.2 2.2 2.2 2.2S10.4 7 12 3.5z"/>',
+  pause:'<circle cx="12" cy="12" r="8.5"/><path d="M10 9v6M14 9v6"/>',
+  bell:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10.2 20.5h3.6"/>',
+  shield:'<path d="M12 3.5 19 6v5.5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z"/><path d="M12 8.5v4.5M12 16v.2"/>',
+  check:'<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.9"/>',
+  q:'<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.6a2.4 2.4 0 1 1 3.3 2.2c-.6.3-1 .8-1 1.4v.4M12 16.4v.2"/>',
+  moon:'<path d="M19 14.6A7.6 7.6 0 1 1 9.4 5a6 6 0 0 0 9.6 9.6z"/>',
+  seat:'<circle cx="12" cy="8.5" r="3.4" stroke-dasharray="2.2 2.2"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0" stroke-dasharray="2.2 2.2"/>',
+  commit:'<circle cx="12" cy="12" r="3.3"/><path d="M3.5 12h5.2M15.3 12h5.2"/>',
+  done:'<path d="M4 5.5h16v10H9.5L5 19.5v-4H4z"/><path d="m9 10.6 2 2 4-4.2"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  star:'<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>',
+  box:'<path d="M4 7h16v3.5H4zM5.5 10.5v8.5h13v-8.5M10 14h4"/>',
+  folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+  play:'<path d="M8 5.5v13l10-6.5z"/>',
+  plug:'<path d="M9 3.5v4M15 3.5v4M7 7.5h10v3a5 5 0 0 1-10 0zM12 15.5v5"/>',
+  warn:'<path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2v.1"/>',
+  info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.2"/>',
+  reply:'<path d="M10 8 5 12.5l5 4.5M5.5 12.5H14a5 5 0 0 1 5 5v1"/>',
+  later:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12h4"/>'
+};
+const g = (k, cls = "g") => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${GL[k]}</svg>`;
+const VG = {burning:"flame", stuck:"pause", waiting:"bell", risk:"shield", well:"check", unknown:"q", idle:"moon", unstaffed:"seat"};
+const VC = {burning:"#ff453a", stuck:"#ff9f0a", waiting:"#ffd60a", risk:"#ff375f", well:"#30d158", unknown:"#8e8ef0", idle:"#8e8e93", unstaffed:"#5a5a5f"};
+const VW = {burning:"Burning", stuck:"Stuck", waiting:"Waiting", risk:"At risk", well:"Doing well", unknown:"Too new", idle:"Idle", unstaffed:"No one on it"};
+const vg = (v, cls = "g") => `<span class="vg2" style="--c:${VC[v]}" title="${VW[v]}">${g(VG[v], cls)}</span>`;
+const ini = n => { const w = n.split(" "); return (w.length > 1 ? w[0][0]+w[1][0] : n[0]+n[1]).replace(/^(.)(.)$/, (m, a, b) => a.toUpperCase()+(w.length > 1 ? b.toUpperCase() : b)); };
+const live = p => FLOOR.findIndex(f => f.p === p.name);
+const doorOf = p => DOOR.findIndex(d => d.p === p.name);
+const dshort = w => w.replace(/ days?/, "d").replace(/ hours?/, "h");
+/* an app icon: colour and glyph say the verdict, a spinning ring says working now, a badge says how long it has waited */
+function app(p, o = {}){ const s = state(), L = live(p), D = doorOf(p);
+  return `<button class="app2 v-${p.v}${o.cls ? " "+o.cls : ""}" data-p="${p.i}" title="${esc(p.name+" · "+VW[p.v]+" · "+p.short)}" style="--c:${VC[p.v]}">
+    <span class="ic2${L >= 0 && s === "live" ? " on" : ""}">${ini(p.name)}<span class="vb">${g(VG[p.v])}</span></span>
+    ${D >= 0 ? `<span class="bdg">${dshort(DOOR[D].wait)}</span>` : ""}${p.focus ? `<span class="fst">${g("star")}</span>` : ""}
+    ${o.name === false ? "" : `<span class="nm">${esc(p.name)}</span>`}${o.sub ? `<span class="sb">${o.sub}</span>` : ""}</button>`; }
+function clockOf(k){ const f = FLOOR[k]; return state() === "live" ? `<span class="num" data-clock="${k}">${f.min}:${String(f.sec).padStart(2, "0")}</span>` : `<span class="num">–</span>`; }
+/* header: numbers with glyphs instead of a sentence */
+function kpis(){ const L = active(), n = v => L.filter(p => p.v === v).length, s = state();
+  const c = [["chat", "#30d158", s === "live" ? FLOOR.length : "–", "working now"], ["bell", "#ffd60a", DOOR.length, "waiting on you", "oldest 9d"], ["flame", "#ff453a", n("burning"), "burning"], ["pause", "#ff9f0a", n("stuck"), "stuck"], ["check", "#30d158", n("well"), "doing well"], ["moon", "#8e8e93", n("idle"), "idle"]];
+  return `<div class="kpis">${c.map(x => `<span class="kp" style="--c:${x[1]}" title="${x[3]}">${g(x[0])}${x[2]}${x[4] ? `<small>${x[4]}</small>` : ""}</span>`).join("")}</div>`; }
+function head(){ const s = state();
+  const fr = s === "live" ? `<span class="fresh2 ok" title="Updated 20 s ago"><i class="live-dot"></i><span id="ago">20</span>s</span>` : s === "stale" ? `<span class="fresh2 st" title="Data from 14:02">${g("clock")}3h old</span>` : s === "lost" ? `<span class="fresh2 ls" title="No contact since 17:42">${g("plug")}offline</span>` : s === "loading" ? `<span class="fresh2"><span class="sk" style="width:40px"></span></span>` : "";
+  const bn = s === "stale" ? `<div class="bn2 st">${g("clock")}<b>Data from 14:02</b><span>Second Brain was off. Catching up.</span></div>` : s === "lost" ? `<div class="bn2 ls">${g("plug")}<b>No contact since 17:42</b><span>Run start.cmd on your PC.</span><button class="btn sm" data-toast="Still no answer.">Retry</button></div>` : "";
+  return `<header><div><h1>Boardroom</h1>${s === "loading" || s === "empty" ? "" : kpis()}</div>${fr}</header>${bn}`; }
+function loadingView(){ return `<div class="ldg">${Array.from({length:30}, (_, k) => `<span class="ldi" style="animation-delay:${(k % 10)*60}ms"></span>`).join("")}</div><p class="quiet" style="text-align:center">${g("folder")} Reading 37 folders</p>`; }
+function emptyView(){ return `<div class="empty"><div class="eico">${g("folder")}</div><h2>No projects yet</h2><p>Pick the folder that holds them.</p><div class="eacts"><button class="btn pri" data-toast="In the real app this opens a folder picker.">${g("folder")} Choose folder</button></div><p class="fine">${g("info")} Read only. Nothing in your folders changes.</p></div>`; }
+/* the sheet: big icon, four numbers with glyphs, round action buttons */
+function sheet(i){ const p = P[i], lost = state() === "lost", L = live(p), D = doorOf(p), dis = lost ? "disabled" : "";
+  $("#drawer").innerHTML = `<button class="x" aria-label="Close">×</button>
+  <div class="sh2">${app(p, {name:false})}<div><h2>${esc(p.name)}</h2><span class="vpill" style="--c:${VC[p.v]}">${g(VG[p.v])}${VW[p.v]}</span><button class="why" data-toast="${esc("The case against: "+AGAINST[p.v])}" aria-label="The case against this verdict">${g("info")}</button></div></div>
+  <p class="short">${esc(p.short)}</p>
+  <div class="st4">${[["chat", p.turns, "turns"], ["bot", p.runs, "bot runs"], ["commit", p.commits, "commits"], ["done", p.done, "finished"]].map(x => `<div title="${x[2]} this week">${g(x[0])}<b class="num">${x[1]}</b><small>${x[2]}</small></div>`).join("")}</div>
+  ${L >= 0 ? `<div class="now2">${g(FLOOR[L].who === "Bot" ? "bot" : "chat")}<span>${esc(FLOOR[L].what)}</span>${clockOf(L)}</div>` : ""}
+  ${D >= 0 ? `<button class="now2 dr2" data-door="${D}">${g("bell")}<span>${esc(DOOR[D].q)}</span><b>${dshort(DOOR[D].wait)}</b></button>` : ""}
+  <div class="acts2">
+    <button data-act="focus" data-i="${i}" class="${p.focus ? "on" : ""}" ${dis}><span>${g("star")}</span>Focus</button>
+    <div class="botc"><span class="step"><button data-act="less" data-i="${i}" aria-label="Fewer bot runs" ${dis}>−</button><b>${p.bots}</b><button data-act="more" data-i="${i}" aria-label="More bot runs" ${dis}>+</button></span>${g("bot")} a day</div>
+    <button data-toast="Copied: claude --resume 3f9a…"><span>${g("chat")}</span>Open chat</button>
+    <button data-toast="In the real app this opens the folder."><span>${g("folder")}</span>Folder</button>
+    <button data-act="${p.parked ? "unpark" : "park"}" data-i="${i}" class="red" ${dis}><span>${g("box")}</span>${p.parked ? "Unpark" : "Park"}</button></div>
+  <p class="fine">${g("info")} Logged, undoable. Your folders are never touched.</p>`;
+  $("#drawer").classList.add("open"); }
+function doorSheet(k){ const d = DOOR[k], p = byName(d.p);
+  $("#drawer").innerHTML = `<button class="x" aria-label="Close">×</button>
+  <div class="sh2">${app(p, {name:false})}<div><h2>${esc(p.name)}</h2><span class="vpill" style="--c:#ffd60a">${g(d.kind === "bot" ? "bot" : "bell")}${dshort(d.wait)} waiting</span></div></div>
+  <div class="q2">${esc(d.q)}</div>
+  <div class="acts2 two">${d.kind === "bot" ? `<button class="pri" data-toast="Queued on its own branch."><span>${g("play")}</span>Run it</button><button data-toast="Skipped."><span>×</span>Skip</button>` : `<button class="pri" data-toast="Copied the command to reopen this chat."><span>${g("reply")}</span>${d.kind === "cut" ? "Reopen" : "Answer"}</button><button data-notyet><span>${g("later")}</span>Not yet</button>`}</div>
+  <button class="link" data-p="${p.i}" style="margin-top:14px;display:block">${esc(p.name)} ›</button>`;
+  $("#drawer").classList.add("open"); }
+function render(){ const s = state(), b = $("#board"); b.className = "view s-"+s; b.innerHTML = head()+(s === "empty" ? emptyView() : s === "loading" ? loadingView() : body(s)); }
+document.addEventListener("click", e => { const f = e.target.closest("[data-f]"); if(f && typeof FILTER !== "undefined"){ FILTER = f.dataset.f; render(); } });
+/* a verdict group opened as a sheet: big glyph, count, its projects as icons */
+function groupSheet(v){ const ps = active().filter(p => p.v === v);
+  $("#drawer").innerHTML = `<button class="x" aria-label="Close">×</button><div class="gsh" style="--c:${VC[v]}">${g(VG[v])}<div><h2>${VW[v]}</h2><span class="num">${ps.length}</span></div></div>
+  <div class="gic">${ps.map(p => app(p, {sub:esc(p.short)})).join("")}</div>`;
+  $("#drawer").classList.add("open"); }
+document.addEventListener("click", e => { const t = e.target.closest("[data-grp]"); if(t && !e.target.closest("[data-p]")){ e.stopPropagation(); groupSheet(t.dataset.grp); } }, true);
+const NEEDS = ["burning","stuck","waiting","risk"];
+const GORDER = ["burning","stuck","waiting","risk","well","unknown","unstaffed","idle"];
+const groups = () => GORDER.map(v => [v, active().filter(p => p.v === v)]).filter(x => x[1].length);
+const effort = p => p.turns+p.runs*8, landed = p => p.commits+p.done;
+const WEEKD = {burning:[40,52,48,45], waiting:[8,10,12,8], risk:[5,7,6,7], well:[33,48,41,47]}, LANDD = [5,8,9,7], DAYS7 = ["M","T","W","T","F","S","S"];
+function weekBars(h = 110){ const mx = 150; return `<div class="wb" style="height:${h}px">${DAYS7.map((d, k) => k > 3 ? `<div class="wbc"><div class="wbs e"></div><i>${d}</i></div>` : `<div class="wbc"><b>${LANDD[k]}</b><div class="wbs">${Object.keys(WEEKD).map(v => `<span style="height:${WEEKD[v][k]/mx*(h-34)}px;background:${VC[v === "waiting" ? "waiting" : v]}"></span>`).join("")}</div><i class="${k === 3 ? "td" : ""}">${d}</i></div>`).join("")}</div>`; }
+
+/* 3 · Home screen: every project is an app icon on one screen, the door is the dock */
+function body(s){
+  const secs = groups().map(([v, ps]) => `<div class="sec3"><button class="sh3" data-grp="${v}" style="--c:${VC[v]}">${g(VG[v])}<b class="num">${ps.length}</b></button><div class="ics">${ps.map(p => app(p)).join("")}</div></div>`).join("");
+  const lw = `<div class="wid mat lw">${s === "live" ? FLOOR.map((f, k) => { const p = byName(f.p); return `<button class="lr" data-p="${p.i}" title="${esc(f.what)}"><span class="ic2 on v-${p.v}" style="--c:${VC[p.v]}">${ini(p.name)}</span>${g(f.who === "Bot" ? "bot" : "chat")}<b>${esc(f.p)}</b>${clockOf(k)}</button>`; }).join("") : `<p class="quiet">${g("clock")} ${s === "stale" ? "Unknown since 14:02" : "Unknown since 17:42"}</p>`}</div>`;
+  const wid = `<div class="wid mat"><div class="wtop"><span title="chat turns this week">${g("chat")}<b class="num">${sum("turns")}</b></span><span class="arr">→</span><span title="commits and finished chats" style="color:var(--green)">${g("commit")}<b class="num">${sum("commits")+sum("done")}</b></span></div>${weekBars(150)}</div>`;
+  const dock = `<div class="dock3 mat">${DOOR.map((d, k) => { const p = byName(d.p); return `<button class="dk" data-door="${k}" title="${esc(d.q)}" style="--c:${VC[p.v]}"><span class="ic2 v-${p.v}">${ini(p.name)}</span><span class="bdg">${dshort(d.wait)}</span><span class="kd">${g(d.kind === "bot" ? "bot" : d.kind === "cut" ? "pause" : "bell")}</span></button>`; }).join("")}</div>`;
+  return `<div class="hs3"><div class="spr3">${secs}</div><div class="side3">${lw}${wid}</div></div>${dock}`; }
+shell(); mockSwitch(); render();
+
+}
+</script>
+</body>
+</html>
