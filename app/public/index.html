@@ -168,6 +168,8 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
   <section class="card" id="sorting" hidden aria-label="Sorting">
     <h3>Sorting</h3>
     <div id="sortBody"></div>
+    <h3 style="margin-top:18px">Drop folder</h3>
+    <div id="dropBody"></div>
   </section>
   <section id="now" hidden aria-label="Promises and projects"></section>
   <div class="bar"><input id="q" type="search" placeholder="Search your record" aria-label="Search your record"><select id="fType" aria-label="Show"></select></div>
@@ -323,7 +325,15 @@ async function drawBots(info, keep){ const b = $("#botsBody"); clearTimeout(bots
 
 /* ------------------------------------------------ sorting */
 let sortTimer = 0;
-async function drawSort(info){ const b = $("#sortBody"); clearTimeout(sortTimer); if(!info){ try{ info = (await api("GET", "/api/settings")).claude; }catch(e){ return; } } b.textContent = "";
+async function drawDrop(info){ const b = $("#dropBody"); if(!info){ try{ info = await api("GET", "/api/drop"); }catch(e){ return; } } b.textContent = "";
+  const sw = (t, body) => { const x = el("button", "btn", t); x.type = "button"; x.onclick = async () => { x.disabled = true; try{ drawDrop(await api("POST", "/api/drop", body)); }catch(e){ say(e.message, true); } }; return x; };
+  const path = el("code", "", info.dir); path.style.cssText = "overflow-wrap:anywhere";
+  b.append(el("p", "", "Put notes, screenshots, PDFs or voice memos in this folder and each becomes an entry, sorted like anything else. The original then moves into the \"added\" folder inside it. Nothing is deleted."), el("p", "", ""), el("p", "hint", info.on ? info.added+" file"+(info.added === 1 ? "" : "s")+" added so far." : "Off: the folder is not being read."));
+  b.children[1].append(path);
+  b.append(el("p", "", info.downloads ? "New files in Downloads are copied in too ("+info.fromDownloads+" so far). Downloads itself is never changed." : "It can also copy in new files from your Downloads folder: PDFs, pictures, documents and recordings, from now on. Downloads itself is never changed."));
+  b.append(sw(info.downloads ? "Stop picking up Downloads" : "Pick up new Downloads too", {downloads:!info.downloads}), " ", sw(info.on ? "Turn the drop folder off" : "Turn the drop folder on", {off:info.on}));
+  if(info.problem) b.append(el("p", "hint", "Last problem: "+info.problem)); }
+async function drawSort(info){ drawDrop(); const b = $("#sortBody"); clearTimeout(sortTimer); if(!info){ try{ info = (await api("GET", "/api/settings")).claude; }catch(e){ return; } } b.textContent = "";
   const btn = (t, body, cls) => { const x = el("button", "btn"+(cls || ""), t); x.type = "button"; x.onclick = async () => { x.disabled = true; try{ drawSort((await api("POST", "/api/settings/claude", body)).claude); }catch(e){ say(e.message, true); } }; return x; };
   $("#sortBtn").textContent = info.on ? "Sorting ✓" : "Sorting";
   const tester = () => { const t = el("button", "btn", "Test Claude"), out = el("p", "hint"); t.type = "button"; t.onclick = async () => { t.disabled = true; out.textContent = "Asking Claude Code on this computer… this can take up to a minute."; try{ const r = (await api("POST", "/api/settings/claude", {test:true})).test; out.textContent = r.ok ? "Claude answered in "+(r.ms/1000).toFixed(1)+" seconds. It works." : "It did not work: "+r.error; }catch(e){ out.textContent = e.message; } t.disabled = false; }; return [t, out]; };
