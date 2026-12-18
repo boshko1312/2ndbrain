@@ -94,5 +94,9 @@ module.exports = function board({base, folders, dirOf, chats, bots, prefs, snooz
     L.push("", ["well", "unknown", "unstaffed", "idle"].map(v => n(v).length+" "+{well:"doing well", unknown:"too new", unstaffed:"no one on it", idle:"idle"}[v]).join(" · ")+(b.projects.some(p => p.parked) ? " · "+b.projects.filter(p => p.parked).length+" parked" : ""));
     return L.join("\n"); }
 
-  return { view, text, refresh, start(){ setTimeout(refresh, 3000); setInterval(refresh, 10*MIN); } };
+  /* the daily brief: only the projects that need a look, in a few lines */
+  function briefLines(){ let b; try{ b = view(); }catch(e){ return []; } const act = b.projects.filter(p => !p.parked), L = [];
+    for(const [v, w] of [["burning", "Burning"], ["stuck", "Stuck"], ["risk", "At risk"]]){ const ps = act.filter(p => p.v === v); if(ps.length) L.push("  · "+w+": "+ps.slice(0, 4).map(p => p.name+" ("+p.short+")").join(", ")+(ps.length > 4 ? " and "+(ps.length-4)+" more" : "")); }
+    return L.length ? ["", "Boardroom: "+act.filter(p => p.v === "well").length+" doing well this week"].concat(L, ["  /board shows the rest."]) : []; }
+  return { view, text, briefLines, refresh, start(){ setTimeout(refresh, 3000); setInterval(refresh, 10*MIN); } };
 };

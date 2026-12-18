@@ -73,6 +73,14 @@ Each step is tested against a throwaway `--dir`, with stand-in session files, st
 4. **Phone:** `/board` on Telegram (the top of the screen as text), and verdicts in the daily brief.
 5. **Grok runner:** only after the owner confirms Grok Build works signed in. `app/grok.js` mirrors `app/claude.js`, with a `SECONDBRAIN_GROK_CMD` stand-in for tests.
 
+### Where it stands
+
+- Steps 1 to 4 are built. The page is its own screen at `/board` (`app/public/board.html`), linked from the
+  dump box, rather than a panel inside it, so it can sit full screen on the monitor. The daily brief gets
+  a short Boardroom part with only Burning, Stuck and At risk.
+- Step 5 waits on two answers from the owner: whether `grok` signs in with the xAI account or an API key,
+  and which `grok` options turn off its shell and file tools, so a run can only read and search.
+
 ## Rules that keep holding
 
 - The Boardroom only reads the project folders. It never writes in them.

@@ -103,7 +103,7 @@ const hooks = {}, phone = require("./telegram")({settings, save:saveSettings, ad
 const markDone = id => { const e = entries.get(id); if(e && !e.done) append({op:"edit", id, ts:new Date().toISOString(), set:{done:true}}); };
 const chats = require("./chats")({root:ROOT, settings, save:saveSettings, ask:require("./claude").ask, base:BASE});
 const prefs = n => boardPrefs.get(String(n || "").toLowerCase()) || {};
-const bots = require("./bots")({root:ROOT, settings, save:saveSettings, entries, addEntry, notify:phone.notify, markDone, extra:() => chats.briefLines(), base:BASE, folders:folderProjects, prefs});
+const bots = require("./bots")({root:ROOT, settings, save:saveSettings, entries, addEntry, notify:phone.notify, markDone, extra:() => chats.briefLines().concat(board.briefLines()), base:BASE, folders:folderProjects, prefs});
 const dirOf = n => { const ps = (settings.bots && settings.bots.projects) || {}, k = Object.keys(ps).find(x => x.toLowerCase() === String(n).toLowerCase()); return k && ps[k].dir ? ps[k].dir : path.join(BASE, n); };
 const board = require("./board")({base:BASE, folders:folderProjects, dirOf, chats, bots, prefs, snoozedUntil:k => boardSnooze.get(k), started:Date.now()});
 function boardAct(b){ const now = new Date().toISOString();      // one choice on the Boardroom becomes one event in the log; the answer carries what undoes it
