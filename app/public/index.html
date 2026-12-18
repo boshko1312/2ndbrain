@@ -23,6 +23,18 @@ body[data-view=capture] #pnone{display:none}
 @media (min-width:1180px){ body[data-view=capture] #cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:26px;align-items:start} body[data-view=capture] #colSide{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto;padding-bottom:10px} body[data-view=capture] #now{margin-top:0} }
 @media (max-width:1179px){ body[data-view=capture] #colSide{display:none} }
 #more{display:none;gap:8px;margin:0 0 12px}
+#aiCard{margin-top:12px}#aiCard h3{font-size:15px;margin:0 0 8px}#aiCard h4{font-size:13px;color:var(--ink-3);margin:16px 0 6px;font-weight:600}
+#aiCard p{margin:6px 0;color:var(--ink-2);font-size:14.5px}
+#aiCard .arow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:var(--bg3);border-radius:10px;padding:9px 12px;margin-bottom:6px;font-size:14.5px}
+#aiCard .arow.off{opacity:.55}#aiCard .arow b{font-weight:600}#aiCard .arow small{color:var(--ink-3);font-size:12.5px}#aiCard .arow .sp{flex:1}
+#aiCard .arow .btn,#aiCard .add .btn{padding:5px 11px;font-size:13px}
+#aiCard .role{font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;background:var(--fill);color:var(--ink-2)}#aiCard .role.m{background:rgba(64,224,192,.2);color:var(--accent)}
+#aiCard .add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+#aiCard .add select,#aiCard .add input[type=text]{border:0;border-radius:9px;background:var(--bg3);padding:8px 10px;font-size:14px;min-width:0}
+#aiCard .add label{display:flex;align-items:center;gap:6px;font-size:13.5px;color:var(--ink-2)}
+#aiCard .key{background:rgba(64,224,192,.1);border:1px solid rgba(64,224,192,.35);border-radius:12px;padding:10px 12px;margin-top:10px}
+#aiCard pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;background:rgba(0,0,0,.45);border-radius:9px;padding:9px 11px;font:12.5px/1.5 ui-monospace,Consolas,monospace;color:var(--ink);margin:8px 0}
+#aiCard .act{display:flex;gap:10px;align-items:baseline;font-size:13.5px;color:var(--ink-2);padding:4px 2px}#aiCard .act small{color:var(--ink-3);flex:none}#aiCard .act span{flex:1;min-width:0;overflow-wrap:anywhere}#aiCard .act button{color:var(--accent);font-weight:600;font-size:13px;flex:none}
 @media (max-width:760px){ main{padding:18px 16px 30px} h1{font-size:28px} body[data-view=settings] #more:not([hidden]){display:flex} }
 .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:10px;background:var(--fill);font-weight:500;font-size:14.5px;text-decoration:none;color:var(--ink)}
 .btn:hover{background:rgba(120,120,128,.4)}
@@ -166,6 +178,10 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
     <h3>Bots</h3>
     <div id="botsBody"></div>
   </section>
+  <section class="card" id="aiCard" hidden aria-label="AI connections">
+    <h3>AI connections</h3>
+    <div id="aiBody"></div>
+  </section>
   <section class="card" id="sorting" hidden aria-label="Sorting">
     <h3>Sorting</h3>
     <div id="sortBody"></div>
@@ -227,7 +243,7 @@ function linkify(node, text){ let last = 0; for(const m of text.matchAll(/https?
 const kb = n => n < 1024*1024 ? Math.max(1, Math.round(n/1024))+" KB" : (n/1048576).toFixed(1)+" MB";
 
 function card(e){ const c = el("article", "entry"+(e.done ? " done" : "")); c.dataset.id = e.id;
-  const m = el("div", "meta"); m.append(el("span", "pill "+e.type, LABEL[e.type] || e.type)); if(e.project) m.append(el("span", "", e.project)); if(e.area && e.area !== "Unsorted") m.append(el("span", "", e.area)); m.append(el("span", "", timeOf(e.ts)+(e.edited ? " · edited" : ""))); if(e.via === "telegram") m.append(el("span", "", "from phone")); if(e.via === "bot") m.append(el("span", "", "from a bot")); if(e.done) m.append(el("span", "", "done")); if(e.auto && e.auto.length){ const a = el("span", "auto", e.sortedBy === "claude" ? "sorted by Claude" : "sorted for you"); a.title = "Sorted automatically. Use Edit to correct it; the sorter learns from your corrections."; m.append(a); } m.append(el("span", "sp"));
+  const m = el("div", "meta"); m.append(el("span", "pill "+e.type, LABEL[e.type] || e.type)); if(e.project) m.append(el("span", "", e.project)); if(e.area && e.area !== "Unsorted") m.append(el("span", "", e.area)); m.append(el("span", "", timeOf(e.ts)+(e.edited ? " · edited" : ""))); if(e.via === "telegram") m.append(el("span", "", "from phone")); if(e.via === "bot") m.append(el("span", "", "from a bot")); if(/^ai:/.test(e.via || "")) m.append(el("span", "", "added by "+e.via.slice(3))); if(e.changedBy) m.append(el("span", "", "changed by "+e.changedBy)); if(e.done) m.append(el("span", "", "done")); if(e.auto && e.auto.length){ const a = el("span", "auto", e.sortedBy === "claude" ? "sorted by Claude" : "sorted for you"); a.title = "Sorted automatically. Use Edit to correct it; the sorter learns from your corrections."; m.append(a); } m.append(el("span", "sp"));
   const ed = el("button", "", "Edit"), del = el("button", "", "Delete"); ed.type = del.type = "button"; ed.onclick = () => edit(c, e);
   if(e.type === "todo" && !e.done && e.text && botInfo && botInfo.projects.some(p => p.name === e.project && p.mode !== "off" && p.dir)){ const g = el("button", "", "Give to a bot"); g.type = "button"; g.onclick = async () => { try{ botInfo = await api("POST", "/api/bots/job", {project:e.project, task:e.text.slice(0, 1200), entry:e.id}); say("Queued for a bot. You get a message when it is done."); }catch(x){ say(x.message, true); } }; m.append(g); }
   del.onclick = async () => { if(!del.classList.contains("sure")){ del.classList.add("sure"); del.textContent = "Delete for good?"; setTimeout(() => { del.classList.remove("sure"); del.textContent = "Delete"; }, 4000); return; }
@@ -361,6 +377,28 @@ async function drawSort(info){ drawDrop(); drawGrok(); const b = $("#sortBody");
   const wh = el("select"); wh.setAttribute("aria-label", "When to use Claude"); wh.style.cssText = "border:0;border-radius:9px;background:var(--bg3);padding:8px 10px;font-size:14px;margin:6px 8px 0 0"; wh.append(new Option("Use Claude only when the rules are unsure, and for images", "unsure", false, info.when !== "always"), new Option("Use Claude for every entry", "always", false, info.when === "always")); wh.onchange = async () => { try{ drawSort((await api("POST", "/api/settings/claude", {when:wh.value})).claude); }catch(e){ say(e.message, true); } }; b.append(wh);
   b.append(btn("Turn off", {on:false}), ...tester()); if(!$("#sorting").hidden) sortTimer = setTimeout(() => drawSort(), 4000); }
 
+/* ------------------------------------------------ AI connections: the record for Claude Code, Grok and others, through app/mcp.js */
+let aiKey = null;
+function aiSetup(kind, key, info){ const port = info.port && info.port !== 4317 ? info.port : 0, mcp = info.mcp, toml = file => ["Add this to "+file+" in your user folder (make the file if it is not there), then restart it:", '[mcp_servers.secondbrain]\ncommand = "node"\nargs = [\''+mcp+'\']\nenv = { SECONDBRAIN_KEY = "'+key+'"'+(port ? ', SECONDBRAIN_PORT = "'+port+'"' : "")+' }'];
+  if(kind === "claude") return ["Run this once in a terminal, then start a new Claude Code chat (/mcp shows it):", 'claude mcp add secondbrain --scope user --env SECONDBRAIN_KEY='+key+(port ? ' --env SECONDBRAIN_PORT='+port : "")+' -- node "'+mcp+'"'];
+  if(kind === "grok") return toml(".grok\\config.toml"); if(kind === "codex") return toml(".codex\\config.toml");
+  if(kind === "gemini") return ["Add this to .gemini\\settings.json in your user folder (merge it if the file has other settings), then restart Gemini:", JSON.stringify({mcpServers:{secondbrain:{command:"node", args:[mcp], env:Object.assign({SECONDBRAIN_KEY:key}, port ? {SECONDBRAIN_PORT:String(port)} : {})}}}, null, 2)];
+  return ["Any program that can start an MCP server (stdio) can use it. Command:", 'node "'+mcp+'"\nwith the environment variable SECONDBRAIN_KEY='+key+(port ? "\nand SECONDBRAIN_PORT="+port : "")]; }
+async function drawAI(info){ const b = $("#aiBody"); if(!info){ try{ info = await api("GET", "/api/ai"); }catch(e){ return; } } b.textContent = "";
+  const post = async body => { try{ const r = await api("POST", "/api/ai", body); if(r.key) aiKey = {key:r.key, name:r.name, kind:body.kind}; drawAI(r.info); return r; }catch(e){ say(e.message, true); drawAI(); } }, btn = (t, fn, cls) => { const x = el("button", "btn"+(cls || ""), t); x.type = "button"; x.onclick = fn; return x; };
+  b.append(el("p", "", "Let the AI programs on this computer use your record. Each one gets its own key. Every one can search, read and add notes (marked as theirs). Only the master can also change entries, mark them done and delete them. Deletes wait in a bin for "+info.binDays+" days, and every change below can be undone."));
+  if(aiKey){ const k = el("div", "key"), how = aiSetup(aiKey.kind, aiKey.key, info), pre = el("pre", "", how[1]); k.append(el("p", "", "Key for "+aiKey.name+". It is shown only now; if you lose it, remove "+aiKey.name+" and add it again."), el("p", "", how[0]), pre,
+      btn("Copy", async e => { try{ await navigator.clipboard.writeText(how[1]); e.target.textContent = "Copied"; }catch(x){ e.target.textContent = "Select the text and copy it"; } }), document.createTextNode(" "), btn("I saved it", () => { aiKey = null; drawAI(info); })); b.append(k); }
+  for(const a of info.agents){ const r = el("div", "arow"+(a.on ? "" : " off")), t = a.today;
+    r.append(el("b", "", a.name), el("span", "role"+(a.master ? " m" : ""), a.master ? "Master" : "Reads and adds"), el("small", "", (a.on ? "" : "off · ")+"today "+t.reads+" read"+(t.reads === 1 ? "" : "s")+", "+t.adds+" added, "+t.changes+" changed"), el("span", "sp"));
+    const rm = btn("Remove", () => { if(rm.dataset.sure) return post({act:"remove", id:a.id}); rm.dataset.sure = "1"; rm.textContent = "Sure? Its key stops working"; });
+    r.append(btn(a.on ? "Turn off" : "Turn on", () => post({act:"on", id:a.id, on:!a.on})), btn(a.master ? "Stop being master" : "Make master", () => post({act:"master", id:a.id, on:!a.master})), rm); b.append(r); }
+  const add = el("div", "add"), kind = el("select"), name = el("input"), mk = el("input"), lab = el("label"); kind.id = "aiKind"; name.id = "aiName"; name.type = "text"; name.placeholder = "Name (optional)"; name.setAttribute("aria-label", "Name"); kind.setAttribute("aria-label", "Which AI");
+  for(const k in info.kinds) kind.append(new Option(info.kinds[k], k)); mk.type = "checkbox"; mk.id = "aiMaster"; const taken = info.agents.some(a => a.master); mk.disabled = taken; lab.append(mk, taken ? "Master (there is one already)" : "Master: may change, mark done and delete");
+  add.append(kind, name, lab, btn("Make a key", () => post({act:"add", kind:kind.value, name:name.value, master:mk.checked}), " pri")); b.append(add);
+  if(info.acts.length){ b.append(el("h4", "", "What the AIs did lately")); for(const x of info.acts.slice(0, 12)){ const r = el("div", "act"); r.append(el("small", "", new Date(x.at).toLocaleString([], {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})), el("span", "", x.agent+": "+x.what+(x.undone ? " (undone)" : ""))); if(x.can) r.append(btn("Undo", () => post({act:"undo", n:x.n}))); b.append(r); } }
+  if(info.bin.length){ b.append(el("h4", "", "Bin")); for(const x of info.bin){ const r = el("div", "act"); r.append(el("small", "", x.left+" day"+(x.left === 1 ? "" : "s")+" left"), el("span", "", x.title+" · deleted by "+x.by)); r.append(btn("Restore", () => post({act:"restore", entry:x.id}))); b.append(r); } } }
+
 /* ------------------------------------------------ phone */
 let phoneTimer = 0;
 async function drawPhone(info){ const b = $("#phoneBody"); b.textContent = ""; clearTimeout(phoneTimer);
@@ -387,11 +425,11 @@ const inEdit = t => t instanceof Element && !!t.closest(".edit");
 let recordDir = "", rev = -1;
 $("#save").onclick = () => save(false); $("#pick").onclick = () => $("#fileIn").click(); $("#fileIn").onchange = e => { addFiles(e.target.files, false); e.target.value = ""; };
 $("#q").oninput = render; $("#fType").onchange = render;
-const VIEWS = {capture:["composer", "bar", "feed", "colSide"], promises:["colSide"], chats:["chats"], bots:["bots"], settings:["more", "sorting", "phone"]}, TITLE = {capture:"Capture", promises:"Promises", chats:"Chats", bots:"Bots", settings:"Settings"};
+const VIEWS = {capture:["composer", "bar", "feed", "colSide"], promises:["colSide"], chats:["chats"], bots:["bots"], settings:["more", "sorting", "aiCard", "phone"]}, TITLE = {capture:"Capture", promises:"Promises", chats:"Chats", bots:"Bots", settings:"Settings"};
 let view = "capture";
-function route(){ const v = location.hash.slice(1); view = VIEWS[v] ? v : "capture"; document.body.dataset.view = view; for(const id of ["more", "composer", "bar", "feed", "colSide", "chats", "bots", "sorting", "phone"]) $("#"+id).hidden = !VIEWS[view].includes(id);
+function route(){ const v = location.hash.slice(1); view = VIEWS[v] ? v : "capture"; document.body.dataset.view = view; for(const id of ["more", "aiCard", "composer", "bar", "feed", "colSide", "chats", "bots", "sorting", "phone"]) $("#"+id).hidden = !VIEWS[view].includes(id);
   $("#vt").textContent = TITLE[view]; document.title = view === "capture" ? "Second Brain" : TITLE[view]+" · Second Brain"; scrollTo(0, 0);
-  if(view === "chats") drawChats(); if(view === "bots") drawBots(); else clearTimeout(botsTimer); if(view === "settings"){ drawSort(); drawPhone(); } else { clearTimeout(sortTimer); clearTimeout(phoneTimer); } }
+  if(view === "chats") drawChats(); if(view === "bots") drawBots(); else clearTimeout(botsTimer); if(view === "settings"){ drawSort(); drawPhone(); drawAI(); } else { clearTimeout(sortTimer); clearTimeout(phoneTimer); } }
 addEventListener("hashchange", route); route();
 setInterval(async () => { if(document.hidden || busy || document.querySelector(".edit")) return; try{ const c = (await api("GET", "/api/count")).rev; if(c !== rev){ const r = await api("GET", "/api/entries"); entries = r.entries; rev = r.rev; P = await api("GET", "/api/promises").catch(() => P); render(); } }catch(e){} }, 4000);      // entries that arrive from the phone show up by themselves
 document.addEventListener("keydown", e => { if((e.ctrlKey || e.metaKey) && e.key === "Enter" && !inEdit(e.target)){ e.preventDefault(); save(false); } });

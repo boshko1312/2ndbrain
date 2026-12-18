@@ -20,6 +20,12 @@ and keeps their projects moving with unattended Claude Code runs.
   `drop/added/<day>/`; nothing is deleted. New Downloads can be copied in too (off by default, copy only).
 - `app/grok.js`: runs the Grok Build program (`grok`) headless for `/grok` research, only when switched on.
   Web search and page reading only; no commands, no file edits; `XAI_API_KEY` is stripped.
+- `app/vault.js` + `app/mcp.js`: the record for the person's AI programs. `mcp.js` is a small MCP connector (stdio,
+  no dependencies) that Claude Code, Grok, Codex or Gemini start themselves; it passes each request to the running
+  app on localhost with that AI's own key (`SECONDBRAIN_KEY`). Every AI may search, read and add notes (marked as
+  theirs); only the one master may edit, mark done and delete. Each change is listed on the Settings page with Undo,
+  and a delete waits in `<record>/bin/` for 7 days first. Keys are made on the Settings page and only their
+  fingerprints are kept, in `<record>/ai.json`.
 - `app/telegram.js`: the phone bot, by long polling. One paired chat only.
 - `app/bots.js`: jobs, the runner, the daily planner, the daily brief, most Telegram commands.
 - `app/voice.js` + `app/transcribe.py`: speech to text with the `faster-whisper` Python package on the
@@ -40,7 +46,7 @@ and keeps their projects moving with unattended Claude Code runs.
 
 The record is a folder next to the repository (`../2ndbrain-record`, or `--dir`), never inside it:
 `log/YYYY-MM.jsonl` (append-only events: add, edit, delete, board, promise, badday), `files/` (attachments),
-`settings.json` (bot token, switches), `jobs.json`, `chats.json`, `usage.json` (Claude calls and tokens per day),
+`settings.json` (bot token, switches), `jobs.json`, `chats.json`, `usage.json` (Claude calls and tokens per day), `ai.json` and `bin/` (AI connections),
 `drop/` and `drop.json`, `grok/` (Grok's empty working folder). Project folders sit beside the app in the same parent
 folder; each sub-folder there counts as a project.
 
@@ -55,6 +61,8 @@ folder; each sub-folder there counts as a project.
   works on its own `bot/...` branch; the app commits there and returns the folder to the owner's branch.
   Nothing is merged or pushed. A folder with uncommitted changes is left alone. No git means read-only.
 - Deleting an entry also removes its promises' lines, because they quote its words.
+- AI programs reach the record only through `/api/ai/*` with their own key; notes they add never become promises.
+  The app's own `claude -p` calls run with `--strict-mcp-config`, so they never load the connector.
 - The drop folder never deletes; Downloads is only ever read and copied from.
 - Text shown to the person: plain words, no jargon, and say what was done.
 

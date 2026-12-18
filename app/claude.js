@@ -26,7 +26,7 @@ function run(cmd, args, input, cwd, shell, timeout){ return new Promise((ok, no)
   c.stdin.on("error", () => {}); c.stdin.end(input); }); }
 
 /* exec: one run of Claude Code. o = {cwd, model, tools, allowed, permission, maxTurns, timeout}. Resolves with the text of its final answer. */
-async function exec(prompt, o){ const args = CMD.slice(1).concat(["-p", INSTR, "--output-format", "json", "--max-turns", String(o.maxTurns || 1), "--no-session-persistence", "--tools", o.tools || ""]);
+async function exec(prompt, o){ const args = CMD.slice(1).concat(["-p", INSTR, "--output-format", "json", "--max-turns", String(o.maxTurns || 1), "--no-session-persistence", "--strict-mcp-config", "--tools", o.tools || ""]);
   if(/^[\w.-]{1,40}$/.test(o.model || "")) args.push("--model", o.model); if(o.allowed) args.push("--allowedTools", o.allowed); if(o.permission) args.push("--permission-mode", o.permission);
   const timeout = o.timeout || 180000; let out;
   try{ out = await run(CMD[0], args, prompt, o.cwd, false, timeout); }

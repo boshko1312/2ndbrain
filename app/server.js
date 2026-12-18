@@ -33,7 +33,7 @@ const newId = d => d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(
 
 function apply(ev, logFile){
   if(ev.op === "add"){ entries.set(ev.id, {id:ev.id, ts:ev.ts, type:ev.type, text:ev.text || "", project:ev.project || "", area:ev.area || "Unsorted", tags:ev.tags || [], files:ev.files || [], auto:ev.auto || [], done:!!ev.done, via:ev.via || "", summary:"", sortedBy:"", logs:new Set([logFile])}); }
-  else if(ev.op === "edit"){ const e = entries.get(ev.id); if(e){ Object.assign(e, ev.set); if(!ev.by && Object.keys(ev.set).some(k => k !== "done" && k !== "auto")) e.edited = ev.ts; e.logs.add(logFile); } }
+  else if(ev.op === "edit"){ const e = entries.get(ev.id); if(e){ Object.assign(e, ev.set); if(ev.who) e.changedBy = ev.who; if(!ev.by && Object.keys(ev.set).some(k => k !== "done" && k !== "auto")) e.edited = ev.ts; e.logs.add(logFile); } }
   else if(ev.op === "delete") entries.delete(ev.id);
   else if(ev.op === "promise" || ev.op === "badday") promises.apply(ev);
   else if(ev.op === "board"){ if(ev.project){ const k = ev.project.toLowerCase(); boardPrefs.set(k, Object.assign({}, boardPrefs.get(k), ev.set)); } if(ev.key) boardSnooze.set(ev.key, ev.until || 0); }
@@ -47,11 +47,11 @@ let rev = 0;                                               // goes up with every
 function append(ev){ rev++; const f = monthOf(new Date())+".jsonl", fd = fs.openSync(path.join(LOG, f), "a");
   try{ fs.writeSync(fd, JSON.stringify(ev)+"\n"); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
   apply(ev, f); }
-const pub = e => ({id:e.id, ts:e.ts, edited:e.edited, auto:e.auto, done:e.done, via:e.via, summary:e.summary, sortedBy:e.sortedBy, type:e.type, text:e.text, project:e.project, area:e.area, tags:e.tags, files:e.files.map(f => ({name:f.name, mime:f.mime, bytes:f.bytes}))});
+const pub = e => ({id:e.id, ts:e.ts, edited:e.edited, auto:e.auto, done:e.done, via:e.via, summary:e.summary, sortedBy:e.sortedBy, changedBy:e.changedBy, type:e.type, text:e.text, project:e.project, area:e.area, tags:e.tags, files:e.files.map(f => ({name:f.name, mime:f.mime, bytes:f.bytes}))});
 const all = () => [...entries.values()].sort((a, b) => a.ts < b.ts ? 1 : -1).map(pub);
 /* promises: what the person decided to do, pulled out of entries; folded from the same log */
 const promises = require("./promises")({append, entries, notify:(t, b) => phone.notify(t, b), markDone:id => markDone(id), questions:() => [...entries.values()].filter(e => e.type === "question" && !e.done).sort((a, b) => a.ts < b.ts ? 1 : -1).map(e => line1(e.text, 80)+(e.project ? " ("+e.project+")" : ""))});
-const ownWords = (text, opt) => text && opt.via !== "bot" && opt.via !== "downloads" && opt.via !== "grok";      // promises are read from what the person wrote or said, not from bot reports or downloaded documents
+const ownWords = (text, opt) => text && opt.via !== "bot" && opt.via !== "downloads" && opt.via !== "grok" && !/^ai:/.test(opt.via || "");      // promises are read from what the person wrote or said, not from bot reports, AI notes or downloaded documents
 function findPromises(id, telegram){ const e = entries.get(id); if(!e || promises.has(id) || smart.wants(id)) return null;      // Claude reads it when Claude is on and the words suggest a promise; otherwise the rules do, at once
   if(smart.on() && promises.wantsClaude(e.text)){ smart.add(id, true); return null; } const made = promises.fromEntry(e); return telegram ? promises.summary(made) : null; }
 
@@ -113,6 +113,7 @@ const NAMES = {note:"Note", idea:"Idea", thought:"Thought", todo:"To do", questi
 const label = e => NAMES[e.type]+(e.project ? " · "+e.project : "")+(e.area !== "Unsorted" ? " · "+e.area : " · not sorted into an area yet");
 const hooks = {}, phone = require("./telegram")({settings, save:saveSettings, addEntry, label, hooks});
 const markDone = id => { const e = entries.get(id); if(e && !e.done) append({op:"edit", id, ts:new Date().toISOString(), set:{done:true}}); promises.entryDone(id); };
+const vault = require("./vault")({root:ROOT, port:PORT, entries, append, addEntry, removeEntry, markDone, promises, fields, folders:() => folderProjects()});      // the record for the person's AI programs, through app/mcp.js
 const chats = require("./chats")({root:ROOT, settings, save:saveSettings, ask:require("./claude").ask, base:BASE});
 const prefs = n => boardPrefs.get(String(n || "").toLowerCase()) || {};
 const bots = require("./bots")({root:ROOT, settings, save:saveSettings, entries, addEntry, notify:phone.notify, markDone, extra:() => chats.briefLines().concat(board.briefLines()), lead:() => promises.briefLines(), base:BASE, folders:folderProjects, prefs});
@@ -235,6 +236,11 @@ const server = http.createServer(async (req, res) => {
     if(m === "GET" && p === "/board") return page(res, shelled("board.html"));
     if(m === "GET" && p === "/api/board") return json(res, 200, board.view());
     if(m === "POST" && p === "/api/board"){ try{ return json(res, 200, {undo:boardAct(await body(req)), board:board.view()}); }catch(e){ return json(res, 400, {error:e.message}); } }
+    if(p === "/api/ai/tools" || p === "/api/ai/call"){ const key = String(req.headers.authorization || "").replace(/^Bearer\s+/i, ""); try{      // an AI program, by its own key
+        if(m === "GET" && p === "/api/ai/tools") return json(res, 200, {tools:vault.tools(key)}); if(m === "POST" && p === "/api/ai/call"){ const b = await body(req); return json(res, 200, {text:vault.call(key, String(b.tool || ""), b.args)}); } return send(res, 405, "Method not allowed", "text/plain");
+      }catch(e){ return json(res, [401, 403].includes(e.code) ? e.code : 400, {error:e.message}); } }
+    if(m === "GET" && p === "/api/ai") return json(res, 200, vault.info());
+    if(m === "POST" && p === "/api/ai"){ try{ const r = vault.act(await body(req)); return json(res, 200, Object.assign(r, {info:vault.info()})); }catch(e){ return json(res, 400, {error:e.message}); } }
     if(m === "GET" && p === "/api/grok") return json(res, 200, grokRun.info());
     if(m === "POST" && p === "/api/grok"){ grokRun.set(await body(req)); return json(res, 200, grokRun.info()); }
     if(m === "GET" && p === "/api/drop") return json(res, 200, dropBox.info());
@@ -274,7 +280,7 @@ const server = http.createServer(async (req, res) => {
 
 require("./claude").track(path.join(ROOT, "usage.json"));
 load(); if(!settings.promisesFrom){ const n = promises.migrate(); settings.promisesFrom = new Date().toISOString(); saveSettings(); if(n) console.log("  "+n+" open to-do(s) became promises."); }      // once: the old open to-dos become promises, so nothing open is lost
-phone.start(); dropBox.start(); bots.start(); chats.start(); board.start();
+vault.sweep(); setInterval(vault.sweep, 3600e3).unref(); phone.start(); dropBox.start(); bots.start(); chats.start(); board.start();
 try{ fs.writeFileSync(path.join(ROOT, "server.pid"), String(process.pid)); }catch(e){}
 const openBrowser = url => { const c = process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]]; try{ spawn(c[0], c[1], {stdio:"ignore", detached:true}).on("error", () => {}).unref(); }catch(e){} };
 server.on("error", e => { if(e.code === "EADDRINUSE" && args.includes("--open")) openBrowser("http://localhost:"+PORT); console.error(e.code === "EADDRINUSE" ? "\n  Second Brain is already running on this computer (probably in the background). Open http://localhost:"+PORT+"\n  To stop it, run stop.cmd.\n" : e); process.exit(1); });
