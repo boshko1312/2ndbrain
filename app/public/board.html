@@ -81,6 +81,7 @@ header .sp{flex:1}
 .xclk{text-align:center}
 .dt{display:inline-flex;align-items:center;gap:6px;font:600 15px var(--display);color:var(--ink-2)}
 .xtm{font:700 104px/1 var(--display);letter-spacing:-.03em;margin:2px 0 14px;background:linear-gradient(180deg,#fff,rgba(255,255,255,.6));-webkit-background-clip:text;background-clip:text;color:transparent}
+.xtz{margin:-8px 0 14px;font:600 15px var(--display);color:var(--ink-3)}.xtz b{color:var(--ink-2);font-weight:700;margin-left:6px}
 .xws{display:flex;justify-content:center;gap:14px}
 .xw{display:flex;flex-direction:column;align-items:center;width:104px;text-align:center}
 .xwr{position:relative;width:96px;height:96px;border-radius:50%;display:grid;place-items:center}
@@ -188,7 +189,7 @@ body.wall .hb.wb{background:rgba(255,255,255,.05);color:var(--ink-3)}
 body.wall .hb.home{display:none}
 body.wall.idle,body.wall.idle *{cursor:none}
 body.wall.idle .hb{opacity:0}
-body.wall .xtm{font-size:128px}
+body.wall .xtm{font-size:128px}body.wall .xtz{font-size:17px}
 body.wall .xls{gap:44px}
 body.wall .xr .pt small,body.wall .xtt small,body.wall .xp .pt small,body.wall .xn .pt small{font-size:13.5px}
 body.wall .xr .pt b{font-size:15px}body.wall .xri small,body.wall .xst small,body.wall .xw>small{font-size:12.5px}
@@ -232,6 +233,7 @@ const ORDER = ["burning", "stuck", "risk", "waiting", "well", "unknown", "unstaf
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const ini = n => { const w = String(n).replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/); const s = w.length > 1 ? w[0][0]+w[1][0] : (w[0] || "?").slice(0, 2); return s.charAt(0).toUpperCase()+s.slice(1); };
 const ic = (name, v, cls = "") => `<span class="ic ${cls}" style="--c:${VC[v] || "#5a5a5f"}">${esc(ini(name || "?"))}</span>`;
+const tor = () => { try{ const z = {timeZone:"America/Toronto"}, d = new Date(), day = d.toLocaleDateString("en-GB", Object.assign({weekday:"short"}, z)); return `Toronto<b>${d.toLocaleTimeString("en-GB", Object.assign({hour:"2-digit", minute:"2-digit", hour12:false}, z))}</b>${day !== d.toLocaleDateString("en-GB", {weekday:"short"}) ? " · "+day : ""}`; }catch(e){ return ""; } };
 const two = n => String(n).padStart(2, "0"), hhmm = t => { const d = t ? new Date(t) : new Date(); return two(d.getHours())+":"+two(d.getMinutes()); };
 const ago = t => { const m = Math.max(0, Math.round((Date.now()-t)/60000)); return m < 60 ? m+" min" : m < 48*60 ? Math.round(m/60)+" h" : Math.round(m/1440)+" d"; };
 const agoShort = t => ago(t).replace(" min", "m").replace(" h", "h").replace(" d", "d");
@@ -265,7 +267,7 @@ function render(){ const v = $("#view");
   const left = `<div class="xcol"><div class="xch" style="color:var(--green)">${g("chat")}<span>Working now</span><b class="num">${lost ? "?" : F.length}</b><small>chats and bots, this minute</small></div>${pills}${quiet}</div>`;
   /* centre: clock and this week */
   const W = B.week, d = new Date(), date = d.toLocaleDateString("en-GB", {weekday:"short"})+" "+d.getDate()+" "+d.toLocaleDateString("en-GB", {month:"short"}), hr = d.getHours();
-  const clock = `<div class="xclk"><div class="dt">${g(hr >= 6 && hr < 19 ? "sun" : "moon")}<span>${date}</span></div><div class="xtm num" data-now>${hhmm()}</div><div class="xws">${xw("chat", "#ff375f", W.turns, W.turnsLast, "chat turns", "last week "+W.turnsLast)}${xw("commit", "#30d158", W.landed, W.landedLast, "landed", "last week "+W.landedLast)}${xw("chat", "#64d2ff", W.chats, W.chatsLast, "chats", "last week "+W.chatsLast)}${xw("bot", "#bf5af2", W.runs, W.cap, "bot runs", "of "+W.cap+" this week")}</div><p class="xcap">Since Monday · a full ring matches last week</p></div>`;
+  const clock = `<div class="xclk"><div class="dt">${g(hr >= 6 && hr < 19 ? "sun" : "moon")}<span>${date}</span></div><div class="xtm num" data-now>${hhmm()}</div><div class="xtz num" data-tor>${tor()}</div><div class="xws">${xw("chat", "#ff375f", W.turns, W.turnsLast, "chat turns", "last week "+W.turnsLast)}${xw("commit", "#30d158", W.landed, W.landedLast, "landed", "last week "+W.landedLast)}${xw("chat", "#64d2ff", W.chats, W.chatsLast, "chats", "last week "+W.chatsLast)}${xw("bot", "#bf5af2", W.runs, W.cap, "bot runs", "of "+W.cap+" this week")}</div><p class="xcap">Since Monday · a full ring matches last week</p></div>`;
   /* right: waiting on you */
   const D = B.door, kindW = k => k === "bot" ? "bot offer" : k === "cut" ? "cut off" : "question", kindG = k => k === "bot" ? "bot" : k === "cut" ? "pause" : "bell";
   const nots = D.slice(0, 3).map((x, k) => { const old = Date.now()-x.since >= 3*864e5;
@@ -375,7 +377,7 @@ try{ if(localStorage.getItem("2b-wall")) document.body.classList.add("wall"); }c
 render(); load();
 setInterval(() => { if(!document.hidden) load(); }, 30000);
 document.addEventListener("visibilitychange", () => { if(!document.hidden && Date.now()-okAt > 30000) load(); });
-setInterval(() => { const n = document.querySelector("[data-now]"); if(n) n.textContent = hhmm(); }, 10000);
+setInterval(() => { const n = document.querySelector("[data-now]"); if(n) n.textContent = hhmm(); const t = document.querySelector("[data-tor]"); if(t) t.innerHTML = tor(); }, 10000);
 }
 </script>
 </body>
