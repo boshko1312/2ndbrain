@@ -28,8 +28,10 @@ and keeps their projects moving with unattended Claude Code runs.
 - `app/board.js` + `app/public/board.html`: the Boardroom at `/board`. Every project, chat and bot on one
   screen, judged by plain rules (no model calls). Reads project folders with read-only git; Focus, Park,
   bot runs a day and "Not yet" are `board` events in the log, each with Undo. `/board` on the phone.
-- `app/public/index.html`: the local page (dump box, feed, Promises panel, Chats, Bots, Sorting with the drop
-  folder and Grok switches, Phone panels).
+- `app/public/shell.html`: the side menu and colours every page shares (Capture, Promises, Boardroom, Field, Chats,
+  Bots, Settings; a bottom bar on a phone). The server puts it where a page says `<!--shell-->`.
+- `app/public/index.html`: the local page, one view per menu item: Capture (dump box and feed, promises beside it on
+  a wide screen), Promises, Chats, Bots, Settings (Sorting, drop folder, Grok, Phone). The address ends in `#promises` etc.
 - `app/field/`: the particle view. Served at `/field` with the real record; `node app/build-demo.js`
   rebuilds the example-data demo in `artifacts/second-brain-os.html`.
 - `start.cmd`, `stop.cmd`, `autostart-on.cmd`, `autostart-off.cmd`: Windows launchers.

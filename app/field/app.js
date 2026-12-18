@@ -898,7 +898,7 @@ addEventListener("hashchange", () => go(location.hash.slice(1)));
 window.__os = { S, F, cam, OV, setCount, setGrow, setClean, get growing(){ return growing; }, setThermal, setColBy, setView, heat, PROJ, NI, N, go, openItem, openProject, filtersChanged, project, get T(){ return T; }, pos:i => livePos(i, [0,0,0]), get crowd(){ return crowdG; }, shownI:i => shown(i), linked, get extentH(){ return extent.h; }, litI:i => pMisc[i*4] > 0.5, get linkVerts(){ return lineVerts; }, set freeze(v){ frozen = v; }, zoomAt, title, pick, get insts(){ return insts.length; }, get lines(){ return frameVerts; } };
 if(gl){ initGL(); bindInput(); } else $("#stage").innerHTML = '<p style="padding:24px;color:var(--ink-3)">The Field needs WebGL2. The other pages still work.</p>';
 loadLook(); syncForm(); countRead(); $("#sCount").value = 1; $("#sCount").closest(".ir").hidden = NI <= 100;
-if(REAL){ document.documentElement.classList.add("real"); $("#brand").innerHTML = "Second Brain<small>"+fmt(NI)+(NI === 1 ? " entry" : " entries")+" · your record</small>"; $("#navCapture").hidden = false; }
+if(REAL){ document.documentElement.classList.add("real"); $("#brand").innerHTML = "Second Brain<small>"+fmt(NI)+(NI === 1 ? " entry" : " entries")+" · your record</small>"; document.querySelectorAll("#nav .rl").forEach(a => { a.hidden = false; }); }
 applyLayout(false); filtersChanged(); if(!REAL){ renderInbox(); renderNow(); }
 // the field condenses into shape the first time the Field is opened
 if(gl && !reduced){ const sp0 = 0.4*extent.h; for(let i=0;i<N;i++){ const k = i*3, q = 1.6+1.4*R(); pFrom[k] = pTo[k]*q+gauss()*sp0; pFrom[k+1] = pTo[k+1]*q+gauss()*sp0; pFrom[k+2] = pTo[k+2]*q+gauss()*sp0; } T = 0; uploadAll(); }

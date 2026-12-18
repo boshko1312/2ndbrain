@@ -220,6 +220,7 @@ const HOSTS = new Set(["localhost:"+PORT, "127.0.0.1:"+PORT, "[::1]:"+PORT]), OR
 const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 function send(res, code, body, type, extra){ const buf = Buffer.isBuffer(body) ? body : Buffer.from(body); res.writeHead(code, Object.assign({"Content-Type":type, "Content-Length":buf.length, "X-Content-Type-Options":"nosniff", "Cache-Control":"no-store", "Referrer-Policy":"no-referrer"}, extra)); res.end(buf); }
 const json = (res, code, o) => send(res, code, JSON.stringify(o), "application/json; charset=utf-8");
+const shelled = f => fs.readFileSync(path.join(PUBLIC, f), "utf8").replace("<!--shell-->", () => fs.readFileSync(path.join(PUBLIC, "shell.html"), "utf8"));      // the side menu every page shares
 const page = (res, html) => send(res, 200, html, "text/html; charset=utf-8", {"Content-Security-Policy":CSP});
 function body(req){ return new Promise((ok, no) => { const parts = []; let n = 0;
   req.on("data", c => { n += c.length; if(n > MAX_BODY){ no(Object.assign(new Error("That is too much to save at once (90 MB limit)."), {code:413})); req.destroy(); } else parts.push(c); });
@@ -230,8 +231,8 @@ const server = http.createServer(async (req, res) => {
     if(!HOSTS.has(req.headers.host)) return send(res, 403, "Forbidden", "text/plain");            // only this computer, by its own name
     const url = new URL(req.url, "http://"+req.headers.host), p = url.pathname, m = req.method;
     if(m !== "GET" && m !== "HEAD"){ if(req.headers["x-2b"] !== "1" || (req.headers.origin && !ORIGINS.has(req.headers.origin)) || !/^application\/json/.test(req.headers["content-type"] || "application/json")) return json(res, 403, {error:"Forbidden."}); }   // other websites cannot write to the record
-    if(m === "GET" && p === "/") return page(res, fs.readFileSync(path.join(PUBLIC, "index.html")));
-    if(m === "GET" && p === "/board") return page(res, fs.readFileSync(path.join(PUBLIC, "board.html")));
+    if(m === "GET" && p === "/") return page(res, shelled("index.html"));
+    if(m === "GET" && p === "/board") return page(res, shelled("board.html"));
     if(m === "GET" && p === "/api/board") return json(res, 200, board.view());
     if(m === "POST" && p === "/api/board"){ try{ return json(res, 200, {undo:boardAct(await body(req)), board:board.view()}); }catch(e){ return json(res, 400, {error:e.message}); } }
     if(m === "GET" && p === "/api/grok") return json(res, 200, grokRun.info());

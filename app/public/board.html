@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Boardroom</title>
 <style>
-:root{color-scheme:dark;--bg:#05070e;--bg2:#1c1c1e;--hair:rgba(255,255,255,.09);
+:root{color-scheme:dark;--bg:#000;--bg2:#1c1c1e;--hair:rgba(255,255,255,.09);
   --ink:#fff;--ink-2:rgba(235,235,245,.72);--ink-3:rgba(235,235,245,.5);--ink-4:rgba(235,235,245,.28);
   --accent:#40e0c0;--green:#30d158;--yellow:#ffd60a;--orange:#ff9f0a;--blue:#0a84ff;--red:#ff453a;--pink:#ff375f;--purple:#bf5af2;
   --text:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","Helvetica Neue",Inter,system-ui,sans-serif;
@@ -13,16 +13,15 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;min-height:100%}
-body{background:radial-gradient(1200px 700px at 70% 10%,rgba(40,60,110,.16),transparent 70%),var(--bg);color:var(--ink);font:14px/1.45 var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 button,select{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
 button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 a{color:inherit}
 .num{font-variant-numeric:tabular-nums}
 svg.g{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
-#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 #view{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh;padding:18px max(28px,env(safe-area-inset-right,0px)) 18px max(28px,env(safe-area-inset-left,0px))}
 header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-header h1{font:700 26px var(--display);margin:0;letter-spacing:-.01em}
+header h1{font:700 32px/1.1 var(--display);margin:0;letter-spacing:-.02em}
 header .sp{flex:1}
 .fresh{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:var(--bg2);font:600 13px var(--text);color:var(--ink-2)}
 .fresh.st{color:var(--yellow)}.fresh.ls{color:#ff8278}
@@ -34,7 +33,7 @@ header .sp{flex:1}
 .bn span{color:var(--ink-2)}
 .bn.st{background:color-mix(in srgb,var(--yellow) 14%,var(--bg2));color:var(--yellow)}
 .bn.ls{background:color-mix(in srgb,var(--red) 16%,var(--bg2));color:#ff8278}
-.glass{background:linear-gradient(160deg,rgba(40,44,66,.92),rgba(24,26,40,.92));border:1px solid rgba(255,255,255,.08)}
+.glass{background:var(--bg2);border:.5px solid var(--hair)}
 .ic{position:relative;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;font:600 13px var(--display);color:#fff;flex:none;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 80%,#fff 6%),color-mix(in srgb,var(--c) 50%,#000));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2)}
 .breathe{animation:breathe 3s ease-in-out infinite}
 @keyframes breathe{50%{box-shadow:0 0 0 2px #30d158,0 0 26px 4px rgba(48,209,88,.55)}}
@@ -74,7 +73,7 @@ header .sp{flex:1}
 .xq .ic{width:22px;height:22px;border-radius:50%;font-size:9px}
 .xq b{font-weight:600;color:var(--ink-2)}.xq em{font-style:normal;font-weight:700;color:var(--orange)}
 .xn .age{flex:none;font:700 15px var(--display);color:var(--yellow)}.xn .age.old{color:var(--red)}
-.xn.first{flex-wrap:wrap;background:linear-gradient(160deg,rgba(255,69,58,.3),rgba(36,28,40,.92))}
+.xn.first{flex-wrap:wrap;background:linear-gradient(160deg,rgba(255,69,58,.26),#1c1c1e 75%)}
 .xn.first .acts{display:flex;gap:6px;width:100%;padding-left:51px;padding-bottom:2px}
 .xmore{display:flex;align-items:center;gap:4px;margin:2px 6px;font-size:12.5px;color:var(--ink-3)}
 .xmore:hover{color:var(--ink)}
@@ -99,9 +98,9 @@ header .sp{flex:1}
 .xrh>.num{font:700 14px var(--display);color:var(--ink);background:rgba(255,255,255,.12);border-radius:20px;padding:1px 9px}
 .xrh .sp{flex:1}.xrh small{display:flex;align-items:center;gap:4px}.xrh small svg{width:13px;height:13px}
 .xcc{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:12px;min-height:380px}
-.xt{position:relative;display:flex;flex-direction:column;border-radius:26px;padding:12px 14px;background:linear-gradient(160deg,rgba(40,44,66,.92),rgba(24,26,40,.92));border:1px solid rgba(255,255,255,.07);overflow:hidden;min-height:0;grid-column:span 2}
-.xt.hot{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 30%,rgb(30,30,46)),color-mix(in srgb,var(--c) 7%,rgb(22,24,38)))}
-.xt.calm{background:linear-gradient(160deg,rgba(40,44,66,.8),rgba(24,26,40,.8))}
+.xt{position:relative;display:flex;flex-direction:column;border-radius:26px;padding:12px 14px;background:var(--bg2);border:.5px solid var(--hair);overflow:hidden;min-height:0;grid-column:span 2}
+.xt.hot{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 22%,#1c1c1e),#1c1c1e 70%)}
+.xt.calm{background:rgba(28,28,30,.8)}
 .xth{display:flex;align-items:center;gap:10px;text-align:left;margin-bottom:4px;width:100%}
 .ccg{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;flex:none;background:rgba(255,255,255,.1);color:var(--c)}
 .ccg svg{width:20px;height:20px}
@@ -157,7 +156,7 @@ header .sp{flex:1}
 @keyframes sh{from{background-position:100% 0}to{background-position:-100% 0}}
 /* the side sheet */
 #scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45)}
-#sheet{position:fixed;top:0;right:0;bottom:0;z-index:41;width:min(480px,100%);overflow:auto;padding:22px max(22px,env(safe-area-inset-right,0px)) 28px 22px;background:#14151f;border-left:1px solid var(--hair);box-shadow:-20px 0 60px rgba(0,0,0,.5)}
+#sheet{position:fixed;top:0;right:0;bottom:0;z-index:41;width:min(480px,100%);overflow:auto;padding:22px max(22px,env(safe-area-inset-right,0px)) 28px 22px;background:#1c1c1e;border-left:.5px solid var(--sep);box-shadow:-20px 0 60px rgba(0,0,0,.5)}
 #sheet h2{font:700 24px var(--display);margin:0;display:flex;align-items:center;gap:8px}
 #sheet .top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 #sheet .x{margin-left:auto;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:20px;line-height:1}
@@ -199,9 +198,11 @@ body.wall .xr .pt b{font-size:15px}body.wall .xri small,body.wall .xst small,bod
  .xcc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.xt{grid-column:span 2}.xsl,.xld{grid-column:span 1;min-height:180px}.xri{grid-template-columns:repeat(2,minmax(0,1fr))}.vr,.xch small,.xrh small{display:none}.xsm{grid-template-columns:minmax(0,1fr)}
  header{flex-wrap:wrap}header .fresh{order:5}.wb{display:none}.pt small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.xsig{display:none}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:760px){#toast{bottom:calc(74px + env(safe-area-inset-bottom,0px))}}
 </style>
 </head>
 <body>
+<!--shell-->
 <div id="view"></div>
 <div id="scrim" hidden></div>
 <aside id="sheet" hidden aria-modal="true" role="dialog"></aside>
@@ -246,12 +247,12 @@ const proj = n => B && B.projects.find(p => p.name.toLowerCase() === String(n ||
 const vOf = n => { const p = proj(n); return p ? (p.parked ? "parked" : p.v) : "unknown"; };
 
 async function api(method, url, body){ const r = await fetch(url, {method, headers:Object.assign({"Content-Type":"application/json"}, method === "GET" ? {} : {"X-2B":"1"}), body:body ? JSON.stringify(body) : undefined}); const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || "Second Brain said no ("+r.status+")."); return j; }
-async function load(){ try{ B = await api("GET", "/api/board"); okAt = Date.now(); lost = false; }catch(e){ lost = true; } render(); if(sheetFn && !$("#sheet").hidden) sheetFn(); }
+async function load(){ try{ B = await api("GET", "/api/board"); okAt = Date.now(); lost = false; if(window.rail) window.rail.badge("board", B.door.length || "", B.door.length); }catch(e){ lost = true; } render(); if(sheetFn && !$("#sheet").hidden) sheetFn(); }
 
 /* ---------- the screen */
 function header(){ const w = document.body.classList.contains("wall"), facts = B && B.factsAt;
   const fr = lost ? `<span class="fresh ls">${g("plug")}No contact since ${okAt ? hhmm(okAt) : "the page opened"}</span>` : !B ? `<span class="fresh">Reading your folders…</span>` : !facts ? `<span class="fresh">${g("folder")}Checking project folders…</span>` : Date.now()-facts > 30*60000 ? `<span class="fresh st">${g("clock")}Folder check from ${hhmm(facts)}</span>` : `<span class="fresh"><i class="live-dot"></i>Updated ${hhmm(okAt)}</span>`;
-  return `<header><h1>Boardroom</h1><span class="sp"></span>${fr}<a class="hb home" href="/">${g("home")}Dump box</a><button class="hb wb" data-wall aria-pressed="${w}" title="${w ? "Leave 24-inch mode (Esc)" : "Fill the screen (F)"}">${w ? "× Exit" : g("full")+"24-inch mode"}</button></header>`+
+  return `<header><h1>Boardroom</h1><span class="sp"></span>${fr}<button class="hb wb" data-wall aria-pressed="${w}" title="${w ? "Leave 24-inch mode (Esc)" : "Fill the screen (F)"}">${w ? "× Exit" : g("full")+"24-inch mode"}</button></header>`+
     (lost ? `<div class="bn ls">${g("plug")}<b>Second Brain is not answering.</b><span>What you see is from ${okAt ? hhmm(okAt) : "before"}. Buttons are off until it is back. Is start.cmd running?</span></div>` : ""); }
 function xw(glyph, col, val, of, word, sub){ return `<div class="xw"><div class="xwr glass"><svg viewBox="-50 -50 100 100">${ring(42, of ? val/of : val ? 1 : 0, col, 8)}</svg><span style="color:${col}">${g(glyph)}<b class="num">${val}</b></span></div><b>${word}</b><small>${sub}</small></div>`; }
 function render(){ const v = $("#view");
@@ -317,7 +318,7 @@ function doorSheet(key){ const x = B.door.find(d => d.key === key); if(!x){ clos
   if(chat){ body += `<h3>Answer it in the chat</h3><p class="note">The Boardroom can't type into a chat for you yet. Open it on this PC: paste this into PowerShell.</p><div class="cmd"><code id="cmdT">${esc(x.reopen)}</code><button class="mini" data-copy${x.reopen ? "" : " disabled"}>Copy</button></div>`;
     body += `<h3>Or</h3><div class="acts2"><button class="mini" data-notyet="${esc(x.key)}"${off}>${g("later")} Not yet (1 day)</button><button class="mini" data-chatdone="${esc(key.slice(2))}"${off}>${g("check")} Done with this chat</button></div><p class="note">Not yet hides it until tomorrow. Done with this chat stops the reminders about it. Both can be undone.</p>`; }
   else if(x.kind === "bot") body += `<h3>Your call</h3><div class="acts2"><button class="mini pri" data-decide="${esc(x.job)}" data-yes="1"${off}>${g("bot")} Run it</button><button class="mini" data-decide="${esc(x.job)}" data-yes=""${off}>Not this one</button><button class="mini" data-notyet="${esc(x.key)}"${off}>${g("later")} Not yet</button></div><p class="note">A bot works on its own branch with file tools only. Nothing is merged or pushed.</p>`;
-  else body += `<h3>Your call</h3><p class="note">Answer by giving it a new task from the phone (/do ${esc(x.project)}: …) or the Bots panel on the dump box.</p><div class="acts2"><a class="mini" href="/#bots">Open the Bots panel</a><button class="mini" data-notyet="${esc(x.key)}"${off}>${g("later")} Not yet</button></div>`;
+  else body += `<h3>Your call</h3><p class="note">Answer by giving it a new task from the phone (/do ${esc(x.project)}: …) or the Bots page.</p><div class="acts2"><a class="mini" href="/#bots">Open the Bots panel</a><button class="mini" data-notyet="${esc(x.key)}"${off}>${g("later")} Not yet</button></div>`;
   $("#sheet").innerHTML = top(ic(x.project, v), esc(x.project || "No project"), `<span class="vs" style="--c:${VC[v]}">${g(x.kind === "bot" ? "bot" : x.kind === "cut" ? "pause" : "bell")}${kind} · ${ago(x.since)} ago</span>`)+body; }
 function listSheet(title, sub, rows){ $("#sheet").innerHTML = top("", title, sub)+`<div class="plist">${rows || `<p class="none">Nothing here.</p>`}</div>`; }
 function groupSheet(v){ const ps = B.projects.filter(p => v === "parked" ? p.parked : !p.parked && p.v === v);
@@ -368,17 +369,6 @@ function wall(on){ document.body.classList.toggle("wall", on); try{ localStorage
 document.addEventListener("fullscreenchange", () => { if(!document.fullscreenElement && document.body.classList.contains("wall")) wall(false); });
 document.addEventListener("mousemove", () => { document.body.classList.remove("idle"); clearTimeout(idleT); if(document.body.classList.contains("wall")) idleT = setTimeout(() => document.body.classList.add("idle"), 4000); });
 try{ if(localStorage.getItem("2b-wall")) document.body.classList.add("wall"); }catch(e){}
-
-/* ---------- the sky: slow colour clouds tinted by the hour, still under reduced motion */
-(function sky(){ const c = document.createElement("canvas"); c.id = "sky"; document.body.prepend(c); const x = c.getContext("2d"), HR = new Date().getHours(); let W, H, last = 0;
-  const TINT = HR < 5 || HR >= 22 ? [[50,70,210],[120,60,210],[20,120,160]] : HR < 12 ? [[255,140,70],[70,140,255],[255,80,130]] : HR < 18 ? [[50,130,255],[64,224,192],[130,90,255]] : [[255,80,110],[140,70,240],[255,150,60]];
-  const dots = Array.from({length:220}, () => ({x:Math.random(), y:Math.random(), r:Math.random()*1.3+.3, v:Math.random()*.00025+.00006, t:Math.random()*6.3}));
-  const size = () => { W = c.width = Math.ceil(innerWidth/2); H = c.height = Math.ceil(innerHeight/2); }; size(); addEventListener("resize", size);
-  const draw = t => { x.clearRect(0, 0, W, H); const k = t/1000;
-    TINT.forEach((col, i) => { const cx = W*(.25+.5*(.5+.5*Math.sin(k*.05+i*2.1))), cy = H*(.2+.6*(.5+.5*Math.cos(k*.04+i*1.7))), r = Math.max(W, H)*(.42+.06*Math.sin(k*.09+i)); const gr = x.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, `rgba(${col},.13)`); gr.addColorStop(1, `rgba(${col},0)`); x.fillStyle = gr; x.fillRect(0, 0, W, H); });
-    for(const d of dots){ d.y -= d.v; if(d.y < -.02){ d.y = 1.02; d.x = Math.random(); } x.fillStyle = `rgba(220,230,255,${.28+.28*Math.sin(k*1.3+d.t)})`; x.beginPath(); x.arc(d.x*W+Math.sin(k*.2+d.t)*6, d.y*H, d.r, 0, 6.3); x.fill(); } };
-  const loop = t => { requestAnimationFrame(loop); if(document.hidden || t-last < 66) return; last = t; draw(t); };
-  RM ? draw(0) : requestAnimationFrame(loop); })();
 
 /* ---------- keep it current: data every 30 s while the page is visible, the clock every 10 s */
 render(); load();

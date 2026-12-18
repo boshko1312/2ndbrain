@@ -5,11 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Second Brain</title>
 <style>
-:root{
-  --bg:#000; --bg2:#1c1c1e; --bg3:#2c2c2e; --fill:rgba(120,120,128,.28); --fill2:rgba(120,120,128,.18); --line:rgba(84,84,88,.6);
-  --ink:#fff; --ink-2:rgba(235,235,245,.72); --ink-3:rgba(235,235,245,.48); --accent:#00fbc5; --warn:#ffd60a; --bad:#ff453a;
-  --text:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","Helvetica Neue",system-ui,sans-serif;
-}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{color-scheme:dark}
@@ -17,16 +12,24 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 var(--text);-
 button,input,select,textarea{font:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-main{max-width:780px;margin:0 auto;padding:22px 16px 80px}
-header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
-h1{font-size:26px;letter-spacing:-.02em;margin:0}
-#where{font-size:12.5px;color:var(--ink-3);margin-top:3px;word-break:break-all}
+main{max-width:1180px;margin:0 auto;padding:26px max(28px,env(safe-area-inset-right,0px)) 80px max(28px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font:700 32px/1.1 var(--display);letter-spacing:-.02em;margin:0}
+#where{font-size:13px;color:var(--ink-3);margin-top:5px;word-break:break-all}
+#colMain,#colSide{min-width:0}
+body[data-view=promises] #colSide{max-width:820px}
+body[data-view=chats] #chats>h3,body[data-view=bots] #bots>h3{display:none}
+body[data-view=capture] #pnone{display:none}
+@media (min-width:1180px){ body[data-view=capture] #cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:26px;align-items:start} body[data-view=capture] #colSide{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto;padding-bottom:10px} body[data-view=capture] #now{margin-top:0} }
+@media (max-width:1179px){ body[data-view=capture] #colSide{display:none} }
+#more{display:none;gap:8px;margin:0 0 12px}
+@media (max-width:760px){ main{padding:18px 16px 30px} h1{font-size:28px} body[data-view=settings] #more:not([hidden]){display:flex} }
 .btn{display:inline-flex;align-items:center;gap:6px;padding:8px 15px;border-radius:10px;background:var(--fill);font-weight:500;font-size:14.5px;text-decoration:none;color:var(--ink)}
 .btn:hover{background:rgba(120,120,128,.4)}
 .btn.pri{background:var(--accent);color:#000;font-weight:650}
 .btn.pri:hover{filter:brightness(1.08)}
 .btn:disabled{opacity:.45;cursor:default}
-.card{background:var(--bg2);border-radius:16px;padding:14px}
+.card{background:var(--bg2);border-radius:14px;padding:14px}
 .seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--fill2);border-radius:11px;padding:3px;margin-bottom:10px}
 .seg button{flex:1 1 auto;padding:6px 10px;border-radius:8px;font-size:14px;color:var(--ink-2);white-space:nowrap}
 .seg button[aria-pressed=true]{background:#636366;color:#fff;font-weight:600}
@@ -107,7 +110,7 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
 #now{margin-top:22px}
 #now .open{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);border-radius:12px;padding:9px 12px;margin-bottom:6px}
 #now .open > button{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink-3);margin-top:1px}
-#now .open > button:hover{border-color:var(--accent);background:rgba(0,251,197,.2)}
+#now .open > button:hover{border-color:var(--accent);background:rgba(64,224,192,.2)}
 #now .open div{min-width:0;overflow-wrap:anywhere}
 #now .open small{display:block;color:var(--ink-3);font-size:12.5px}
 #now .met{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 0 10px}#now .met b{font-size:15px}#now .met span{color:var(--ink-2);font-size:13.5px}#now .met .miss{color:var(--bad)}
@@ -129,11 +132,13 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
 </style>
 </head>
 <body>
+<!--shell-->
 <main>
   <header>
-    <div><h1>Second Brain</h1><div id="where">Loading…</div></div>
-    <span><button class="btn" id="chatsBtn" type="button">Chats</button> <button class="btn" id="botsBtn" type="button">Bots</button> <button class="btn" id="sortBtn" type="button">Sorting</button> <button class="btn" id="phoneBtn" type="button">Phone</button> <a class="btn" href="/field">Open the Field</a> <a class="btn" href="/board">Boardroom</a></span>
+    <div><h1 id="vt">Capture</h1><div id="where">Loading…</div></div>
   </header>
+  <div id="cols"><div id="colMain">
+  <nav id="more" aria-label="More"><a class="btn" href="#chats">Chats</a><a class="btn" href="#bots">Bots</a></nav>
 
   <section class="card" id="composer" aria-label="New entry">
     <textarea id="text" aria-label="What do you want to keep" placeholder="Dump anything here: a note, an idea, a thought, a to-do. Paste a screenshot with Ctrl+V, or drop files. It gets sorted for you." autofocus></textarea>
@@ -153,10 +158,6 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
     </div>
   </section>
 
-  <section class="card" id="phone" hidden aria-label="Phone">
-    <h3>Dump from your phone with Telegram</h3>
-    <div id="phoneBody"></div>
-  </section>
   <section class="card" id="chats" hidden aria-label="Chats">
     <h3>Claude Code chats</h3>
     <div id="chatsBody"></div>
@@ -173,13 +174,20 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
     <h3 style="margin-top:18px">Research with Grok</h3>
     <div id="grokBody"></div>
   </section>
-  <section id="now" hidden aria-label="Promises and projects"></section>
-  <div class="bar"><input id="q" type="search" placeholder="Search your record" aria-label="Search your record"><select id="fType" aria-label="Show"></select></div>
+  <section class="card" id="phone" hidden aria-label="Phone">
+    <h3>Dump from your phone with Telegram</h3>
+    <div id="phoneBody"></div>
+  </section>
+  <div class="bar" id="bar"><input id="q" type="search" placeholder="Search your record" aria-label="Search your record"><select id="fType" aria-label="Show"></select></div>
   <div id="feed" aria-live="polite"></div>
+  </div><aside id="colSide" aria-label="Promises">
+    <p class="empty" id="pnone" hidden>No promises yet. When a note says "I will…" or "I promised…", it shows up here.</p>
+    <section id="now" hidden aria-label="Promises and projects"></section>
+  </aside></div>
 </main>
 <script>
 "use strict";
-const $ = s => document.querySelector(s), el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; };
+const badge = (n, t, hot) => { if(window.rail) window.rail.badge(n, t, hot); }, $ = s => document.querySelector(s), el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; };
 const LABEL = {note:"Note", idea:"Idea", thought:"Thought", todo:"To do", question:"Question", decision:"Decision"};
 let entries = [], areas = [], type = "", atts = [], busy = false;
 const mem = { get(k, d){ try{ return localStorage.getItem("2b-"+k) || d; }catch(e){ return d; } }, set(k, v){ try{ localStorage.setItem("2b-"+k, v); }catch(e){} } };
@@ -269,7 +277,7 @@ function pRows(){ const all = P.promises || [], open = all.filter(p => p.state =
   return {tri:all.filter(p => p.state === "triage"), open, snoozed:all.filter(p => p.state === "open" && p.snooze), ideas:all.filter(p => p.state === "idea"), closed:all.filter(p => p.state === "done" && p.doneAt > new Date().setHours(0, 0, 0, 0))}; }
 function drawNow(){ const box = $("#now"), by = new Map(); box.textContent = "";
   for(const e of entries) if(e.project){ const p = by.get(e.project) || {n:0, last:e.ts}; p.n++; if(e.ts > p.last) p.last = e.ts; by.set(e.project, p); }
-  const R = pRows(), m = P.metric; box.hidden = !(P.promises || []).length && !by.size; if(box.hidden) return;
+  const R = pRows(), m = P.metric; box.hidden = !(P.promises || []).length && !by.size; $("#pnone").hidden = !box.hidden; if(box.hidden) return;
   if(m){ const h = el("div", "met"), bd = el("button", "btn", P.badDay ? "Bad day · reminders off" : "Bad day"); bd.type = "button"; bd.title = P.badDay ? "Turn promise reminders back on" : "No promise reminders on the phone or the Boardroom today"; bd.style.cssText = "margin-left:auto;padding:4px 10px;font-size:12.5px";
     bd.onclick = async () => { try{ P = await api("POST", "/api/promises", {badday:!P.badDay}); drawNow(); }catch(e){ say(e.message, true); } };
     const mx = el("span", "", m.all.kept+" kept · "+m.all.open+" open · "); mx.append(el("span", m.all.missed ? "miss" : "", m.all.missed+" missed"));
@@ -281,11 +289,12 @@ function drawNow(){ const box = $("#now"), by = new Map(); box.textContent = "";
   const tog = (k, t, list) => { if(!list.length) return; const x = el("button", "more", (pShow[k] ? "Hide " : "Show ")+t+" · "+list.length); x.type = "button"; x.onclick = () => { pShow[k] = !pShow[k]; drawNow(); }; box.append(x, " "); if(pShow[k]) list.forEach(p => box.append(pRow(p, 1000))); };
   tog("snoozed", "hidden for now", R.snoozed); tog("ideas", "ideas", R.ideas); tog("closed", "closed today", R.closed);
   if(P.usage && P.usage.today.calls) box.append(el("p", "use", "Claude today: "+P.usage.today.calls+" call"+(P.usage.today.calls === 1 ? "" : "s")+", "+(P.usage.today.tokens/1000).toFixed(1)+"k tokens of your subscription · last 7 days: "+P.usage.week.calls+" calls"));
-  if(by.size){ const ps = el("div", "projs"); for(const [name, p] of [...by].sort((a, b) => a[1].last < b[1].last ? 1 : -1)){ const b = el("button"); b.type = "button"; b.append(name+" ", el("small", "", p.n+" · "+ago(p.last))); b.onclick = () => { $("#q").value = name; render(); $("#q").scrollIntoView({block:"start", behavior:"smooth"}); }; ps.append(b); } box.append(ps); } }
+  if(by.size){ const ps = el("div", "projs"); for(const [name, p] of [...by].sort((a, b) => a[1].last < b[1].last ? 1 : -1)){ const b = el("button"); b.type = "button"; b.append(name+" ", el("small", "", p.n+" · "+ago(p.last))); b.onclick = () => { if(view !== "capture") location.hash = "capture"; $("#q").value = name; render(); $("#q").scrollIntoView({block:"start", behavior:"smooth"}); }; ps.append(b); } box.append(ps); } }
 /* keys, from the owner's plan: J/K move, D done, S not yet (tomorrow), U undo, P/I/X answer the first one that needs a call, N writes a new one. Esc leaves the writing box. */
 document.addEventListener("keydown", e => { if(e.key === "Escape" && e.target.id === "text") return e.target.blur(); if(e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return; const R = pRows(), k = e.key.toLowerCase(), cur = R.open[pSel];
   const go = fn => { e.preventDefault(); fn(); };
-  if(k === "n") return go(() => $("#text").focus());
+  if(k === "n") return go(() => { if(view !== "capture"){ location.hash = "capture"; route(); } $("#text").focus(); });
+  if(!$("#now").offsetParent) return;
   if(k === "j" && R.open.length) return go(() => { pSel = Math.min(R.open.length-1, Math.min(11, pSel+1)); drawNow(); });
   if(k === "k" && R.open.length) return go(() => { pSel = Math.max(0, pSel-1); drawNow(); });
   if(k === "d" && cur) return go(() => pAct(cur.id, "done")); if(k === "s" && cur) return go(() => pAct(cur.id, "snooze", "tomorrow")); if(k === "u" && pUndo) return go(pUndoNow);
@@ -294,7 +303,7 @@ document.addEventListener("keydown", e => { if(e.key === "Escape" && e.target.id
 /* ------------------------------------------------ chats */
 async function drawChats(info){ const b = $("#chatsBody"); if(!info){ try{ info = await api("GET", "/api/chats"); }catch(e){ return; } } b.textContent = "";
   const post = async body => { try{ drawChats(await api("POST", "/api/chats", body)); }catch(e){ say(e.message, true); } }, btn = (t, fn) => { const x = el("button", "btn", t); x.type = "button"; x.onclick = fn; return x; };
-  $("#chatsBtn").textContent = info.stuck ? "Chats · "+info.stuck : "Chats";
+  badge("chats", info.stuck || "", info.stuck);
   if(!info.found){ b.append(el("p", "", "No Claude Code chats were found on this computer. They are looked for in "+info.dir+".")); return; }
   b.append(el("p", "", info.total+" chats found on this computer. "+info.stuck+" have gone quiet for "+info.days+" days or more and are not finished. "+(info.reading ? "Claude reads the end of each one to say where it stands." : "Turn on Sorting with Claude to get a one-line status for each; until then the last question it asked is shown.")), btn("Look again", () => post({act:"scan"})));
   for(const v of info.list){ const live = !v.dead && !v.snoozed && v.idle >= info.days && v.state !== "finished", r = el("div", "crow"+(live ? "" : " off"));
@@ -311,7 +320,7 @@ const MODES = [["off", "Off"], ["ask", "Ask me first"], ["auto", "Run by itself"
 async function drawBots(info, keep){ const b = $("#botsBody"); clearTimeout(botsTimer); if(!info){ try{ info = await api("GET", "/api/bots"); }catch(e){ return; } } botInfo = info;
   if(keep && b.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)){ botsTimer = setTimeout(() => drawBots(null, true), 5000); return; }      // do not redraw under someone typing
   const post = async (url, body) => { try{ drawBots(await api("POST", url, body)); }catch(e){ say(e.message, true); } }, btn = (t, fn, cls) => { const x = el("button", "btn"+(cls || ""), t); x.type = "button"; x.onclick = fn; return x; };
-  b.textContent = ""; const on = info.projects.filter(p => p.mode !== "off" && p.dir); $("#botsBtn").textContent = on.length ? "Bots ✓" : "Bots";
+  b.textContent = ""; const on = info.projects.filter(p => p.mode !== "off" && p.dir); badge("bots", on.length ? on.length+" on" : "");
   b.append(el("p", "", "A bot is Claude working alone on one task in a project's folder, on your subscription. It can read and edit files there. It cannot run commands, go online, send messages or spend money. In a git folder its changes go on their own branch and nothing is merged or pushed; a folder without git gets read-only bots."));
   const line = el("div", "line"), cap = el("input"), hour = el("select"); cap.type = "number"; cap.min = 0; cap.max = 50; cap.value = info.cap; cap.setAttribute("aria-label", "Bot runs per day"); hour.setAttribute("aria-label", "Hour of the daily brief"); for(let h=0;h<24;h++) hour.append(new Option(String(h).padStart(2, "0")+":00", h, false, h === info.hour));
   cap.onchange = () => post("/api/bots/settings", {cap:cap.value}); hour.onchange = () => post("/api/bots/settings", {hour:hour.value});
@@ -342,7 +351,6 @@ async function drawGrok(info){ const b = $("#grokBody"); if(!info){ try{ info = 
   if(info.error) b.append(el("p", "hint", "Last problem: "+info.error)); }
 async function drawSort(info){ drawDrop(); drawGrok(); const b = $("#sortBody"); clearTimeout(sortTimer); if(!info){ try{ info = (await api("GET", "/api/settings")).claude; }catch(e){ return; } } b.textContent = "";
   const btn = (t, body, cls) => { const x = el("button", "btn"+(cls || ""), t); x.type = "button"; x.onclick = async () => { x.disabled = true; try{ drawSort((await api("POST", "/api/settings/claude", body)).claude); }catch(e){ say(e.message, true); } }; return x; };
-  $("#sortBtn").textContent = info.on ? "Sorting ✓" : "Sorting";
   const tester = () => { const t = el("button", "btn", "Test Claude"), out = el("p", "hint"); t.type = "button"; t.onclick = async () => { t.disabled = true; out.textContent = "Asking Claude Code on this computer… this can take up to a minute."; try{ const r = (await api("POST", "/api/settings/claude", {test:true})).test; out.textContent = r.ok ? "Claude answered in "+(r.ms/1000).toFixed(1)+" seconds. It works." : "It did not work: "+r.error; }catch(e){ out.textContent = e.message; } t.disabled = false; }; return [t, out]; };
   if(!info.on){ b.append(el("p", "", "Right now entries are sorted by rules on this computer. Nothing leaves it, but short notes and screenshots often stay unsorted."),
       el("p", "", "Sort with Claude instead: every new entry, screenshots included, is read by Claude and sorted properly. It runs through the Claude Code program on this computer, so it uses your Claude subscription, not an API key."),
@@ -357,7 +365,6 @@ async function drawSort(info){ drawDrop(); drawGrok(); const b = $("#sortBody");
 let phoneTimer = 0;
 async function drawPhone(info){ const b = $("#phoneBody"); b.textContent = ""; clearTimeout(phoneTimer);
   if(!info){ try{ info = (await api("GET", "/api/settings")).telegram; }catch(e){ b.append(el("p", "", "Could not load the phone settings.")); return; } }
-  $("#phoneBtn").textContent = info.paired ? "Phone ✓" : "Phone";
   const off = () => { const x = el("button", "btn", "Disconnect"); x.type = "button"; x.onclick = async () => { try{ drawPhone((await api("DELETE", "/api/settings/telegram")).telegram); }catch(e){ say(e.message, true); } }; return x; };
   if(!info.configured){ const ol = el("ol"); for(const t of ["In Telegram, open a chat with @BotFather and send /newbot. Give the bot any name.", "BotFather replies with a token: a long code like 123456:ABC… Copy it.", "Paste it below. It is stored on this computer only, next to your record."]) ol.append(el("li", "", t));
     const i = el("input"), go = el("button", "btn pri", "Connect"), err = el("p"); i.type = "password"; i.placeholder = "Bot token from @BotFather"; i.setAttribute("aria-label", "Bot token"); i.autocomplete = "off"; go.type = "button";
@@ -380,18 +387,19 @@ const inEdit = t => t instanceof Element && !!t.closest(".edit");
 let recordDir = "", rev = -1;
 $("#save").onclick = () => save(false); $("#pick").onclick = () => $("#fileIn").click(); $("#fileIn").onchange = e => { addFiles(e.target.files, false); e.target.value = ""; };
 $("#q").oninput = render; $("#fType").onchange = render;
-$("#phoneBtn").onclick = () => { const c = $("#phone"); c.hidden = !c.hidden; if(!c.hidden) drawPhone(); };
-$("#chatsBtn").onclick = () => { const c = $("#chats"); c.hidden = !c.hidden; if(!c.hidden) drawChats(); };
-$("#botsBtn").onclick = () => { const c = $("#bots"); c.hidden = !c.hidden; if(!c.hidden) drawBots(); else clearTimeout(botsTimer); };
-if(location.hash === "#bots") $("#botsBtn").click();      // the Boardroom links here to open the Bots panel
-$("#sortBtn").onclick = () => { const c = $("#sorting"); c.hidden = !c.hidden; if(!c.hidden) drawSort(); else clearTimeout(sortTimer); };
+const VIEWS = {capture:["composer", "bar", "feed", "colSide"], promises:["colSide"], chats:["chats"], bots:["bots"], settings:["more", "sorting", "phone"]}, TITLE = {capture:"Capture", promises:"Promises", chats:"Chats", bots:"Bots", settings:"Settings"};
+let view = "capture";
+function route(){ const v = location.hash.slice(1); view = VIEWS[v] ? v : "capture"; document.body.dataset.view = view; for(const id of ["more", "composer", "bar", "feed", "colSide", "chats", "bots", "sorting", "phone"]) $("#"+id).hidden = !VIEWS[view].includes(id);
+  $("#vt").textContent = TITLE[view]; document.title = view === "capture" ? "Second Brain" : TITLE[view]+" · Second Brain"; scrollTo(0, 0);
+  if(view === "chats") drawChats(); if(view === "bots") drawBots(); else clearTimeout(botsTimer); if(view === "settings"){ drawSort(); drawPhone(); } else { clearTimeout(sortTimer); clearTimeout(phoneTimer); } }
+addEventListener("hashchange", route); route();
 setInterval(async () => { if(document.hidden || busy || document.querySelector(".edit")) return; try{ const c = (await api("GET", "/api/count")).rev; if(c !== rev){ const r = await api("GET", "/api/entries"); entries = r.entries; rev = r.rev; P = await api("GET", "/api/promises").catch(() => P); render(); } }catch(e){} }, 4000);      // entries that arrive from the phone show up by themselves
 document.addEventListener("keydown", e => { if((e.ctrlKey || e.metaKey) && e.key === "Enter" && !inEdit(e.target)){ e.preventDefault(); save(false); } });
 document.addEventListener("paste", e => { const fs = [...(e.clipboardData ? e.clipboardData.files : [])]; if(fs.length && !inEdit(e.target)){ e.preventDefault(); addFiles(fs, true); say(fs.length === 1 ? "Screenshot attached." : fs.length+" files attached."); } });
 const comp = $("#composer"); ["dragenter", "dragover"].forEach(n => document.addEventListener(n, e => { if(e.dataTransfer && [...e.dataTransfer.types].includes("Files")){ e.preventDefault(); comp.classList.add("drag"); } }));
 ["dragleave", "drop"].forEach(n => document.addEventListener(n, e => { if(n === "drop" && e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files, false); } if(n === "drop" || e.relatedTarget === null) comp.classList.remove("drag"); }));
 (async () => { drawTypes(); const f = $("#fType"); f.append(new Option("Everything", "")); for(const k in LABEL) f.append(new Option(LABEL[k]+"s", k)); f.append(new Option("With files", "files"));
-  try{ const r = await api("GET", "/api/entries"); entries = r.entries; areas = r.areas; recordDir = r.dir; rev = r.rev; await loadPromises(); $("#area").append(new Option("Area: automatic", "")); for(const a of areas) $("#area").append(new Option(a, a)); render(); api("GET", "/api/settings").then(r => { if(r.telegram.paired) $("#phoneBtn").textContent = "Phone ✓"; if(r.claude.on) $("#sortBtn").textContent = "Sorting ✓"; }, () => {}); api("GET", "/api/chats").then(r => { if(r.stuck) $("#chatsBtn").textContent = "Chats · "+r.stuck; }, () => {}); api("GET", "/api/bots").then(r => { botInfo = r; if(r.projects.some(p => p.mode !== "off" && p.dir)){ $("#botsBtn").textContent = "Bots ✓"; render(); } }, () => {}); }
+  try{ const r = await api("GET", "/api/entries"); entries = r.entries; areas = r.areas; recordDir = r.dir; rev = r.rev; await loadPromises(); $("#area").append(new Option("Area: automatic", "")); for(const a of areas) $("#area").append(new Option(a, a)); render(); api("GET", "/api/settings").then(r => { }, () => {}); api("GET", "/api/chats").then(r => { badge("chats", r.stuck || "", r.stuck); }, () => {}); api("GET", "/api/bots").then(r => { botInfo = r; if(r.projects.some(p => p.mode !== "off" && p.dir)){ badge("bots", r.projects.filter(p => p.mode !== "off" && p.dir).length+" on"); render(); } }, () => {}); }
   catch(e){ $("#where").textContent = "Could not reach the record. Is the Second Brain window still open?"; } })();
 </script>
 </body>
