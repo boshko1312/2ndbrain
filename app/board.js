@@ -5,7 +5,7 @@
 const fs = require("fs"), path = require("path"), { spawn } = require("child_process");
 const DAY = 864e5, MIN = 60000;
 
-module.exports = function board({base, folders, dirOf, chats, bots, prefs, snoozedUntil, started}){
+module.exports = function board({base, folders, dirOf, chats, bots, prefs, snoozedUntil, started, promises}){
   const git = (dir, a) => new Promise(ok => { let out = "", c; try{ c = spawn("git", a, {cwd:dir, windowsHide:true, env:Object.assign({}, process.env, {GIT_OPTIONAL_LOCKS:"0", GIT_TERMINAL_PROMPT:"0"})}); }catch(e){ return ok({code:-1, out:""}); }
     const t = setTimeout(() => { try{ c.kill(); }catch(e){} }, 20000); c.stdout.on("data", d => out += d); c.stderr.on("data", () => {}); c.on("error", () => { clearTimeout(t); ok({code:-1, out:""}); }); c.on("close", code => { clearTimeout(t); ok({code, out:out.trim()}); }); });
   const monday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate()-(d.getDay()+6)%7); return d.getTime(); };
@@ -48,6 +48,7 @@ module.exports = function board({base, folders, dirOf, chats, bots, prefs, snooz
       if(cut(s)){ if(now-s.mtime >= DAY && now-s.last <= 14*DAY) door.push({key:"c:"+s.id, kind:"cut", project:s.project, q:first(s.what || "Stopped in the middle of: "+s.title, 200), since:s.last, title:first(s.title, 90), reopen:s.reopen || ""}); continue; }
       if(s.read ? s.state === "waiting on you" : s.lastRole === "claude" && s.asked) door.push({key:"c:"+s.id, kind:"ask", project:s.project, q:first(s.asked || s.what || s.title, 200), since:s.last, title:first(s.title, 90), next:s.next || "", reopen:s.reopen || ""}); }
     for(const j of B.waiting){ if(off("j:"+j.id)) continue; door.push(j.status === "needs you" ? {key:"j:"+j.id, kind:"ask", project:j.project, q:first(j.needs, 200), since:j.finished || j.created, title:first(j.task, 90), job:j.id, summary:first(j.summary, 400)} : {key:"j:"+j.id, kind:"bot", project:j.project, q:"A bot can do this: "+first(j.task, 180), since:j.created, title:first(j.task, 90), job:j.id}); }
+    if(promises) door.push(...promises.door());      // promises that are late or due today, and the ones waiting for a yes or no
     door.sort((a, b) => a.since-b.since);
 
     const projects = P.map(name => { const f = facts.get(name) || {exists:true, git:false, commits:[], last:0, born:0, touched:0, unknown:true}, pr = prefs(name), mine = S.filter(s => same(s.project, name));
@@ -80,7 +81,7 @@ module.exports = function board({base, folders, dirOf, chats, bots, prefs, snooz
     const chatsWeek = S.filter(s => inWeek(s.week, mon, Infinity) > 0).length, chatsPrev = S.filter(s => inWeek(s.week, prev, mon) > 0).length;
     const nextHour = B.hour, next = new Date(); next.setHours(nextHour, 0, 0, 0); if(next.getTime() <= now) next.setTime(next.getTime()+DAY);
     return {at:now, factsAt, started, floor, quiet, door,
-      week:{turns:all, turnsLast:allLast, landed:projects.reduce((n, p) => n+p.lands, 0), landedLast:commitsAll.filter(t => t >= prev && t < mon).length+finished.filter(s => s.last >= prev && s.last < mon).length, commits:projects.reduce((n, p) => n+p.commits, 0), done:projects.reduce((n, p) => n+p.done, 0), chats:chatsWeek, chatsLast:chatsPrev, runs:runsWeek, runsLast:runsPrev, cap:B.cap*7, capDay:B.cap, ranToday:B.ranToday, paused:B.paused},
+      week:{turns:all, turnsLast:allLast, landed:projects.reduce((n, p) => n+p.lands, 0), landedLast:commitsAll.filter(t => t >= prev && t < mon).length+finished.filter(s => s.last >= prev && s.last < mon).length, commits:projects.reduce((n, p) => n+p.commits, 0), done:projects.reduce((n, p) => n+p.done, 0), chats:chatsWeek, chatsLast:chatsPrev, runs:runsWeek, runsLast:runsPrev, cap:B.cap*7, capDay:B.cap, ranToday:B.ranToday, paused:B.paused, promises:promises ? promises.metric().all : null},
       days:daysList, next:{at:next.getTime(), label:String(nextHour).padStart(2, "0")+":00", projects:B.on.slice().sort((a, b) => (prefs(b).focus ? 1 : 0)-(prefs(a).focus ? 1 : 0)).slice(0, 4)},
       projects, base}; }
 

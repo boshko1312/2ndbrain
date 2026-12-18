@@ -117,7 +117,7 @@ const chats = require("./chats")({root:ROOT, settings, save:saveSettings, ask:re
 const prefs = n => boardPrefs.get(String(n || "").toLowerCase()) || {};
 const bots = require("./bots")({root:ROOT, settings, save:saveSettings, entries, addEntry, notify:phone.notify, markDone, extra:() => chats.briefLines().concat(board.briefLines()), lead:() => promises.briefLines(), base:BASE, folders:folderProjects, prefs});
 const dirOf = n => { const ps = (settings.bots && settings.bots.projects) || {}, k = Object.keys(ps).find(x => x.toLowerCase() === String(n).toLowerCase()); return k && ps[k].dir ? ps[k].dir : path.join(BASE, n); };
-const board = require("./board")({base:BASE, folders:folderProjects, dirOf, chats, bots, prefs, snoozedUntil:k => boardSnooze.get(k), started:Date.now()});
+const board = require("./board")({base:BASE, folders:folderProjects, dirOf, chats, bots, prefs, snoozedUntil:k => boardSnooze.get(k), started:Date.now(), promises});
 function boardAct(b){ const now = new Date().toISOString();      // one choice on the Boardroom becomes one event in the log; the answer carries what undoes it
   if(typeof b.key === "string"){ const key = one(b.key, 60); if(!/^[cj]:[\w-]{1,50}$/.test(key)) throw new Error("Unknown item."); const until = Math.max(0, Math.min(Date.now()+90*864e5, +b.until || 0)), was = boardSnooze.get(key) || 0; append({op:"board", ts:now, key, until}); return {key, until:was}; }
   const name = board.view().projects.map(p => p.name).find(n => n.toLowerCase() === one(b.project, 120).toLowerCase()); if(!name) throw new Error("No project by that name.");

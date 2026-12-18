@@ -106,10 +106,18 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
 #phone p{margin:6px 0;color:var(--ink-2);font-size:14.5px}
 #now{margin-top:22px}
 #now .open{display:flex;gap:10px;align-items:flex-start;background:var(--bg2);border-radius:12px;padding:9px 12px;margin-bottom:6px}
-#now .open button{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink-3);margin-top:1px}
-#now .open button:hover{border-color:var(--accent);background:rgba(0,251,197,.2)}
+#now .open > button{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink-3);margin-top:1px}
+#now .open > button:hover{border-color:var(--accent);background:rgba(0,251,197,.2)}
 #now .open div{min-width:0;overflow-wrap:anywhere}
 #now .open small{display:block;color:var(--ink-3);font-size:12.5px}
+#now .met{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:0 0 10px}#now .met b{font-size:15px}#now .met span{color:var(--ink-2);font-size:13.5px}#now .met .miss{color:var(--bad)}
+#now .open.on{outline:1.5px solid var(--accent)}#now .open.late small .d{color:var(--bad);font-weight:600}#now .open.tri button.ring{display:none}
+#now .open .ring.idea{border-style:dashed}
+#now .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#now .chips button,#now .chips select,#now .chips input{background:var(--fill);border-radius:999px;padding:3px 10px;font-size:12.5px;color:var(--ink-2);border:0;font:inherit;font-size:12.5px}
+#now .chips button:hover{color:var(--ink)}#now .chips .pri{background:var(--accent);color:#000}
+#now .sub{margin:14px 0 6px;font-size:13px;color:var(--ink-3);font-weight:600}
+#now .undo{display:flex;align-items:center;gap:10px;background:var(--bg2);border-radius:10px;padding:7px 12px;margin-bottom:8px;font-size:13.5px}#now .undo button{color:var(--accent);font-weight:600}
+#now .use{font-size:12px;color:var(--ink-3);margin-top:8px}
 #now .projs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 #now .projs button{background:var(--bg2);border-radius:999px;padding:5px 12px;font-size:13.5px;color:var(--ink-2)}
 #now .projs button:hover{color:var(--ink)}
@@ -161,7 +169,7 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
     <h3>Sorting</h3>
     <div id="sortBody"></div>
   </section>
-  <section id="now" hidden aria-label="Open right now"></section>
+  <section id="now" hidden aria-label="Promises and projects"></section>
   <div class="bar"><input id="q" type="search" placeholder="Search your record" aria-label="Search your record"><select id="fType" aria-label="Show"></select></div>
   <div id="feed" aria-live="polite"></div>
 </main>
@@ -194,7 +202,7 @@ async function save(force){ if(busy) return; const text = $("#text").value;
   busy = true; $("#save").disabled = true; say("Saving…");
   try{ const files = []; for(const a of atts) files.push({name:a.name, mime:a.mime, data:await b64(a.file)});
     const mine = $("#mine").open, r = await api("POST", "/api/entries", {text, files, type:mine && type ? type : undefined, project:mine ? $("#project").value : "", area:mine && $("#area").value ? $("#area").value : undefined, tags:mine ? tagList($("#tags").value) : []});
-    entries.unshift(r.entry);
+    entries.unshift(r.entry); loadPromises();
     for(const a of atts) if(a.url) URL.revokeObjectURL(a.url); atts = []; drawAtts(); $("#text").value = ""; $("#tags").value = ""; $("#project").value = ""; $("#area").value = ""; type = ""; drawTypes(); $("#mine").open = false; say("Saved. Sorted as "+(LABEL[r.entry.type] || r.entry.type)+(r.entry.project ? " · "+r.entry.project : "")+(r.entry.area !== "Unsorted" ? " · "+r.entry.area : " · not sorted into an area yet")+"."); render(); }
   catch(e){ say(e.message, true); }
   busy = false; $("#save").disabled = false; $("#text").focus(); }
@@ -229,14 +237,55 @@ function edit(c, e){ const f = el("div", "edit"), ta = el("textarea"), row = el(
   for(const n of [...c.querySelectorAll(".text,.more,.tags")]) n.remove(); c.querySelector(".meta").after(f); ta.focus(); }
 
 const ago = ts => { const d = (Date.now()-new Date(ts))/864e5; return d < 1 ? "today" : d < 2 ? "yesterday" : d < 14 ? Math.round(d)+" days ago" : d < 60 ? Math.round(d/7)+" weeks ago" : Math.round(d/30.4)+" months ago"; };
-function drawNow(){ const box = $("#now"), open = entries.filter(e => (e.type === "todo" || e.type === "question") && !e.done), by = new Map(); box.textContent = "";      // what is open, and which projects are alive
+/* ------------------------------------------------ promises: what you decided to do, with the week's count; every choice has Undo until the next one */
+let P = {promises:[], metric:null, badDay:false, usage:null}, pUndo = null, pSel = 0, pShow = {snoozed:false, ideas:false};
+const pDate = s => { if(!s) return ""; const d = new Date(s+"T12:00:00"), n = Math.round((new Date(s+"T00:00:00")-new Date(new Date().toDateString()))/864e5), w = d.toLocaleDateString("en-GB", {weekday:"short"})+" "+d.getDate()+" "+d.toLocaleDateString("en-GB", {month:"short"});
+  return w+(n === 0 ? ", today" : n === 1 ? ", tomorrow" : n === -1 ? ", yesterday" : n < 0 ? ", "+(-n)+" days ago" : n < 14 ? ", in "+n+" days" : ""); };
+const ymdL = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2, "0")+"-"+String(d.getDate()).padStart(2, "0");
+async function loadPromises(){ try{ P = await api("GET", "/api/promises"); }catch(e){} drawNow(); }
+const PSAY = {done:"Done", reopen:"Open again", promise:"A promise now", idea:"Kept as an idea", drop:"Not kept. It is still in the record", snooze:"Hidden until later. The due date stays", due:"Date changed", for:"Changed who it is for", title:"Renamed"};
+async function pAct(id, act, arg){ try{ const r = await api("POST", "/api/promises", {id, act, arg}); P = r; const t = P.promises.find(x => x.id === id); pUndo = r.undo ? {u:r.undo, text:PSAY[act]+(t ? ": "+t.title : "")} : null; drawNow(); }catch(e){ say(e.message, true); } }
+async function pUndoNow(){ if(!pUndo) return; const u = pUndo.u; pUndo = null; try{ P = await api("POST", "/api/promises", {undo:u}); }catch(e){ say(e.message, true); } drawNow(); }
+function pChips(p, isTri){ const c = el("div", "chips"), b = (t, fn, cls) => { const x = el("button", cls || "", t); x.type = "button"; x.onclick = fn; c.append(x); return x; };
+  if(isTri){ b("It's a promise (P)", () => pAct(p.id, "promise"), "pri"); b("It's an idea (I)", () => pAct(p.id, "idea")); b("Not worth keeping (X)", () => pAct(p.id, "drop")); return c; }
+  if(p.state === "idea"){ b("Make it a promise", () => pAct(p.id, "promise")); b("Not worth keeping", () => pAct(p.id, "drop")); return c; }
+  const s = el("select"); s.setAttribute("aria-label", "Not yet"); for(const [v, t] of [["", "Not yet…"], ["tonight", "Tonight"], ["tomorrow", "Tomorrow"], ["week", "Next week"], ["pick", "Pick a date"]]) s.append(new Option(t, v));
+  s.onchange = () => { if(s.value === "pick"){ const d = el("input"); d.type = "date"; d.min = ymdL(new Date()); d.setAttribute("aria-label", "Hide until"); d.onchange = () => d.value && pAct(p.id, "snooze", d.value); s.replaceWith(d); d.focus(); try{ d.showPicker(); }catch(e){} } else if(s.value) pAct(p.id, "snooze", s.value); }; c.append(s);
+  b(p.due ? "due "+pDate(p.due).split(",")[0] : "add a date", () => { const d = el("input"); d.type = "date"; d.value = p.due || ""; d.setAttribute("aria-label", "Due date"); d.onchange = () => pAct(p.id, "due", d.value); d.onblur = () => drawNow(); c.querySelector("button:nth-of-type(1)").replaceWith(d); d.focus(); try{ d.showPicker(); }catch(e){} });
+  b("for "+p.for, () => { const i = el("input"); i.value = p.for; i.size = 12; i.setAttribute("aria-label", "Who it is for"); i.onkeydown = e => { if(e.key === "Enter") pAct(p.id, "for", i.value); if(e.key === "Escape") drawNow(); }; i.onblur = () => drawNow(); c.querySelector("button:nth-of-type(2)").replaceWith(i); i.focus(); i.select(); });
+  b(p.kind === "watch" ? "Looked at it" : "It's an idea", () => pAct(p.id, p.kind === "watch" ? "look" : "idea")); b("Not worth keeping", () => pAct(p.id, "drop")); return c; }
+function pRow(p, k, isTri){ const r = el("div", "open"+(p.late ? " late" : "")+(isTri ? " tri" : "")+(k === pSel ? " on" : "")), b = el("button", "ring"+(p.kind === "idea" ? " idea" : "")), d = el("div"); b.type = "button"; r.dataset.k = k;
+  if(p.state === "done"){ b.style.background = "var(--accent)"; b.title = "Open it again"; b.setAttribute("aria-label", "Open again: "+p.title); b.onclick = () => pAct(p.id, "reopen"); }
+  else { b.title = "Done"; b.setAttribute("aria-label", "Done: "+p.title); b.onclick = () => pAct(p.id, "done"); }
+  const meta = [p.kind === "watch" ? "keep an eye on"+(p.watch && p.watch.flagged ? ", quiet "+Math.floor((Date.now()-p.watch.since)/864e5)+" days" : "") : "", p.others ? "for "+p.for : "", p.project].filter(Boolean).join(" · ");
+  const sm = el("small", "", meta); if(p.due){ const s = el("span", "d", (meta ? " · " : "")+(p.late ? "missed, was due " : "")+pDate(p.due)); sm.append(s); } if(p.moves) sm.append(" · moved "+(p.moves === 1 ? "once" : p.moves+" times"));
+  d.append(p.title, sm); if(p.quote && p.quote.toLowerCase() !== p.title.toLowerCase()) d.title = "From: "+p.quote; if(k === pSel || isTri) d.append(pChips(p, isTri)); r.append(b, d); r.onclick = e => { if(e.target === r || e.target === d){ pSel = k; drawNow(); } }; return r; }
+function pRows(){ const all = P.promises || [], open = all.filter(p => p.state === "open" && !p.snooze), rank = p => p.late ? 0 : p.due && p.due <= ymdL(new Date()) ? 1 : p.due ? 2 : 3;
+  open.sort((a, b) => rank(a)-rank(b) || (b.others-a.others) || (a.due || "9").localeCompare(b.due || "9") || a.created-b.created);
+  return {tri:all.filter(p => p.state === "triage"), open, snoozed:all.filter(p => p.state === "open" && p.snooze), ideas:all.filter(p => p.state === "idea"), closed:all.filter(p => p.state === "done" && p.doneAt > new Date().setHours(0, 0, 0, 0))}; }
+function drawNow(){ const box = $("#now"), by = new Map(); box.textContent = "";
   for(const e of entries) if(e.project){ const p = by.get(e.project) || {n:0, last:e.ts}; p.n++; if(e.ts > p.last) p.last = e.ts; by.set(e.project, p); }
-  box.hidden = !open.length && !by.size; if(box.hidden) return;
-  if(open.length){ box.append(el("h3", "", "Open · "+open.length)); for(const e of open.slice(0, 8)){ const r = el("div", "open"), b = el("button"), d = el("div"); b.type = "button"; b.setAttribute("aria-label", "Mark done: "+e.text.slice(0, 60)); b.title = "Mark done";
-      b.onclick = async () => { try{ const x = await api("PATCH", "/api/entries/"+e.id, {done:true}); entries[entries.findIndex(y => y.id === e.id)] = x.entry; render(); }catch(x){ say(x.message, true); } };
-      d.append(e.text.split("\n")[0].slice(0, 160) || "(file)", el("small", "", (LABEL[e.type] || "")+(e.project ? " · "+e.project : "")+" · "+ago(e.ts))); r.append(b, d); box.append(r); }
-    if(open.length > 8) box.append(el("p", "hint", "and "+(open.length-8)+" more. Choose To dos or Questions in the list below to see them all.")); }
+  const R = pRows(), m = P.metric; box.hidden = !(P.promises || []).length && !by.size; if(box.hidden) return;
+  if(m){ const h = el("div", "met"), bd = el("button", "btn", P.badDay ? "Bad day · reminders off" : "Bad day"); bd.type = "button"; bd.title = P.badDay ? "Turn promise reminders back on" : "No promise reminders on the phone or the Boardroom today"; bd.style.cssText = "margin-left:auto;padding:4px 10px;font-size:12.5px";
+    bd.onclick = async () => { try{ P = await api("POST", "/api/promises", {badday:!P.badDay}); drawNow(); }catch(e){ say(e.message, true); } };
+    const mx = el("span", "", m.all.kept+" kept · "+m.all.open+" open · "); mx.append(el("span", m.all.missed ? "miss" : "", m.all.missed+" missed"));
+    h.append(el("b", "", "Promises this week"), mx); if(m.others.kept+m.others.open+m.others.missed) h.append(el("span", "", "to others: "+m.others.kept+" kept, "+m.others.missed+" missed")); h.append(bd); box.append(h); }
+  if(pUndo){ const u = el("div", "undo"), x = el("button", "", "Undo (U)"); x.type = "button"; x.onclick = pUndoNow; u.append(el("span", "", pUndo.text+"."), x); box.append(u); }
+  if(R.tri.length){ box.append(el("p", "sub", "Needs your call · "+R.tri.length)); R.tri.slice(0, 5).forEach((p, k) => box.append(pRow(p, -1-k, true))); }
+  if(R.open.length){ box.append(el("p", "sub", "Open · "+R.open.length)); R.open.slice(0, 12).forEach((p, k) => box.append(pRow(p, k))); if(R.open.length > 12) box.append(el("p", "hint", "and "+(R.open.length-12)+" more. /promises on the phone lists them all.")); }
+  else if(!R.tri.length && (P.promises || []).length) box.append(el("p", "hint", "Nothing promised is open. Write \"I'll …\" in the box above and it shows up here."));
+  const tog = (k, t, list) => { if(!list.length) return; const x = el("button", "more", (pShow[k] ? "Hide " : "Show ")+t+" · "+list.length); x.type = "button"; x.onclick = () => { pShow[k] = !pShow[k]; drawNow(); }; box.append(x, " "); if(pShow[k]) list.forEach(p => box.append(pRow(p, 1000))); };
+  tog("snoozed", "hidden for now", R.snoozed); tog("ideas", "ideas", R.ideas); tog("closed", "closed today", R.closed);
+  if(P.usage && P.usage.today.calls) box.append(el("p", "use", "Claude today: "+P.usage.today.calls+" call"+(P.usage.today.calls === 1 ? "" : "s")+", "+(P.usage.today.tokens/1000).toFixed(1)+"k tokens of your subscription · last 7 days: "+P.usage.week.calls+" calls"));
   if(by.size){ const ps = el("div", "projs"); for(const [name, p] of [...by].sort((a, b) => a[1].last < b[1].last ? 1 : -1)){ const b = el("button"); b.type = "button"; b.append(name+" ", el("small", "", p.n+" · "+ago(p.last))); b.onclick = () => { $("#q").value = name; render(); $("#q").scrollIntoView({block:"start", behavior:"smooth"}); }; ps.append(b); } box.append(ps); } }
+/* keys, from the owner's plan: J/K move, D done, S not yet (tomorrow), U undo, P/I/X answer the first one that needs a call, N writes a new one. Esc leaves the writing box. */
+document.addEventListener("keydown", e => { if(e.key === "Escape" && e.target.id === "text") return e.target.blur(); if(e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable) return; const R = pRows(), k = e.key.toLowerCase(), cur = R.open[pSel];
+  const go = fn => { e.preventDefault(); fn(); };
+  if(k === "n") return go(() => $("#text").focus());
+  if(k === "j" && R.open.length) return go(() => { pSel = Math.min(R.open.length-1, Math.min(11, pSel+1)); drawNow(); });
+  if(k === "k" && R.open.length) return go(() => { pSel = Math.max(0, pSel-1); drawNow(); });
+  if(k === "d" && cur) return go(() => pAct(cur.id, "done")); if(k === "s" && cur) return go(() => pAct(cur.id, "snooze", "tomorrow")); if(k === "u" && pUndo) return go(pUndoNow);
+  const t = R.tri[0]; if(t && (k === "p" || k === "i" || k === "x")) return go(() => pAct(t.id, k === "p" ? "promise" : k === "i" ? "idea" : "drop")); });
 
 /* ------------------------------------------------ chats */
 async function drawChats(info){ const b = $("#chatsBody"); if(!info){ try{ info = await api("GET", "/api/chats"); }catch(e){ return; } } b.textContent = "";
@@ -319,13 +368,13 @@ $("#chatsBtn").onclick = () => { const c = $("#chats"); c.hidden = !c.hidden; if
 $("#botsBtn").onclick = () => { const c = $("#bots"); c.hidden = !c.hidden; if(!c.hidden) drawBots(); else clearTimeout(botsTimer); };
 if(location.hash === "#bots") $("#botsBtn").click();      // the Boardroom links here to open the Bots panel
 $("#sortBtn").onclick = () => { const c = $("#sorting"); c.hidden = !c.hidden; if(!c.hidden) drawSort(); else clearTimeout(sortTimer); };
-setInterval(async () => { if(document.hidden || busy || document.querySelector(".edit")) return; try{ const c = (await api("GET", "/api/count")).rev; if(c !== rev){ const r = await api("GET", "/api/entries"); entries = r.entries; rev = r.rev; render(); } }catch(e){} }, 4000);      // entries that arrive from the phone show up by themselves
+setInterval(async () => { if(document.hidden || busy || document.querySelector(".edit")) return; try{ const c = (await api("GET", "/api/count")).rev; if(c !== rev){ const r = await api("GET", "/api/entries"); entries = r.entries; rev = r.rev; P = await api("GET", "/api/promises").catch(() => P); render(); } }catch(e){} }, 4000);      // entries that arrive from the phone show up by themselves
 document.addEventListener("keydown", e => { if((e.ctrlKey || e.metaKey) && e.key === "Enter" && !inEdit(e.target)){ e.preventDefault(); save(false); } });
 document.addEventListener("paste", e => { const fs = [...(e.clipboardData ? e.clipboardData.files : [])]; if(fs.length && !inEdit(e.target)){ e.preventDefault(); addFiles(fs, true); say(fs.length === 1 ? "Screenshot attached." : fs.length+" files attached."); } });
 const comp = $("#composer"); ["dragenter", "dragover"].forEach(n => document.addEventListener(n, e => { if(e.dataTransfer && [...e.dataTransfer.types].includes("Files")){ e.preventDefault(); comp.classList.add("drag"); } }));
 ["dragleave", "drop"].forEach(n => document.addEventListener(n, e => { if(n === "drop" && e.dataTransfer && e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files, false); } if(n === "drop" || e.relatedTarget === null) comp.classList.remove("drag"); }));
 (async () => { drawTypes(); const f = $("#fType"); f.append(new Option("Everything", "")); for(const k in LABEL) f.append(new Option(LABEL[k]+"s", k)); f.append(new Option("With files", "files"));
-  try{ const r = await api("GET", "/api/entries"); entries = r.entries; areas = r.areas; recordDir = r.dir; rev = r.rev; $("#area").append(new Option("Area: automatic", "")); for(const a of areas) $("#area").append(new Option(a, a)); render(); api("GET", "/api/settings").then(r => { if(r.telegram.paired) $("#phoneBtn").textContent = "Phone ✓"; if(r.claude.on) $("#sortBtn").textContent = "Sorting ✓"; }, () => {}); api("GET", "/api/chats").then(r => { if(r.stuck) $("#chatsBtn").textContent = "Chats · "+r.stuck; }, () => {}); api("GET", "/api/bots").then(r => { botInfo = r; if(r.projects.some(p => p.mode !== "off" && p.dir)){ $("#botsBtn").textContent = "Bots ✓"; render(); } }, () => {}); }
+  try{ const r = await api("GET", "/api/entries"); entries = r.entries; areas = r.areas; recordDir = r.dir; rev = r.rev; await loadPromises(); $("#area").append(new Option("Area: automatic", "")); for(const a of areas) $("#area").append(new Option(a, a)); render(); api("GET", "/api/settings").then(r => { if(r.telegram.paired) $("#phoneBtn").textContent = "Phone ✓"; if(r.claude.on) $("#sortBtn").textContent = "Sorting ✓"; }, () => {}); api("GET", "/api/chats").then(r => { if(r.stuck) $("#chatsBtn").textContent = "Chats · "+r.stuck; }, () => {}); api("GET", "/api/bots").then(r => { botInfo = r; if(r.projects.some(p => p.mode !== "off" && p.dir)){ $("#botsBtn").textContent = "Bots ✓"; render(); } }, () => {}); }
   catch(e){ $("#where").textContent = "Could not reach the record. Is the Second Brain window still open?"; } })();
 </script>
 </body>

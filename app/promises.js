@@ -28,6 +28,7 @@ function dueOf(t, now){ const s = " "+t.toLowerCase()+" ", today = startOf(now |
   if(/\bday after tomorrow\b/.test(s)) return plus(2);
   if(/\b(today|tonight|this evening|this afternoon|asap|right now)\b/.test(s)) return plus(0);
   if(/\btomorrow\b/.test(s)) return plus(1);
+  if(/\byesterday\b/.test(s)) return plus(-1);
   if((m = /\bin (\d{1,2}|a|an|one|two|three|four|five|six|seven|ten) (day|days|week|weeks)\b/.exec(s))){ const n = NUM[m[1]] || +m[1]; return plus(/week/.test(m[2]) ? n*7 : n); }
   if(/\bnext week\b/.test(s)){ const d = new Date(monday(now || Date.now())+7*DAY+3600e3*2); return ymd(d); }
   if(/\b(end of (the )?week|this week)\b/.test(s)){ const f = monday(now || Date.now())+4*DAY; return ymd(new Date(Math.max(f, today)+3600e3*2)); }
@@ -54,7 +55,7 @@ const SOFT = /^(?:(?:ok(?:ay)?|so|and|also|then|hmm),?\s+)*(?:i (?:should|could|
 const IDEA = /^(?:(?:ok(?:ay)?|so|and|also),?\s+)*(?:idea\b\s*:?|what if\b|try\b|maybe\b|could\b|how about\b|wouldn'?t it be)/i;
 const WATCH = /\b(?:stay on top of|keep an eye on|keep track of|keep up with|check in on|every (?:day|morning|evening|week|month|monday|friday))\b/i;
 const PAST = /^(?:(?:ok(?:ay)?|so),?\s+)*(?:i (?:did|finished|sent|called|already|have done|'ve done|fixed|paid|wrote)|done\b|finished\b)/i;
-const LEAD = /^(?:(?:ok(?:ay)?|so|and|also|then|right|hmm),?\s+)*(?:i(?:'ll| will| am going to|'m going to| have to| need to| must| gotta| got to| should(?: really)?| could| might| ought to| want to| would like to|'d like to| plan to| hope to| promised(?: to)?)|i'?ve got to|maybe i (?:should|could) |todo\s*:?|to-?do\s*:?|remember to|don'?t forget(?: to)?|need to|have to|must|gotta|reminder\s*:|idea\s*:?)\s+/i;
+const LEAD = /^(?:(?:ok(?:ay)?|so|and|also|then|right|hmm),?\s+)*(?:i(?:'ll| will| am going to|'m going to| have to| need to| must| gotta| got to| should(?: really)?| could| might| ought to| want to| would like to|'d like to| plan to| hope to| promised(?: to)?)|i'?ve got to|maybe i (?:should|could)|maybe|todo\s*:?|to-?do\s*:?|remember to|don'?t forget(?: to)?|need to|have to|must|gotta|reminder\s*:|idea\s*:?)\s+/i;
 const title = t => { let s = t.replace(/^(?:(?:ok(?:ay)?|so|and|also|then|right|hmm|plus),?\s+)+/i, "").replace(/^.*?\bi (?:told|promised) (?:[A-Z][\p{L}'-]+|him|her|them|my \w+) (?:i'?d|i would|i will|i'll|to|that i(?:'d| would| will|'ll)?)\s+/iu, "").replace(LEAD, "").replace(/^(?:to|that)\s+/i, "").replace(/\s+/g, " ").replace(/[\s.,;:!]+$/, "").trim(); if(!s) s = t.trim(); s = s.charAt(0).toUpperCase()+s.slice(1); return s.length > 100 ? s.slice(0, 99)+"…" : s; };
 const sentences = text => String(text || "").split(/\n+/).flatMap(l => l.split(/(?<=[.!?])\s+(?=[A-Z])/)).flatMap(s => s.split(/[,;]?\s+(?:and|but|then|plus)\s+(?:also\s+)?(?=i(?:'ll| will| need to| have to| must| promised| should)\b)/i)).map(s => s.replace(/^[\s\-*•·\d.)\]]+(?=\S)/, "").trim()).filter(s => s.length >= 4 && s.length <= 400);
 /* the rules' reading of one entry: [{kind, title, for, due, quote, unsure}] */
@@ -152,8 +153,8 @@ module.exports = function promises({append, entries, notify, markDone, questions
     return L; }
   /* the Boardroom's door: what is late or due today, people first */
   function door(){ if(quiet()) return []; const now = Date.now();
-    return open().filter(p => p.kind === "promise" && (p.late || p.due === ymd(new Date()))).map(p => ({key:"p:"+p.id, kind:"promise", project:p.project, q:(p.late ? "Missed: " : "Due today: ")+p.title+(p.others ? " (for "+p.for+")" : ""), since:p.due ? endOf(p.due)-DAY+1 : p.created, title:p.title, promise:p.id, others:p.others}))
-      .concat(triage().slice(0, 5).map(p => ({key:"p:"+p.id, kind:"triage", project:p.project, q:"Promise or idea? "+p.title, since:p.created, title:p.title, promise:p.id}))).filter(d => d.since <= now); }
+    return open().filter(p => p.kind === "promise" && (p.late || p.due === ymd(new Date()))).map(p => ({key:"p:"+p.id, kind:"promise", project:p.project, label:p.project || (p.others ? "For "+p.for : "For you"), q:(p.late ? "Missed: " : "Due today: ")+p.title+(p.others ? " (for "+p.for+")" : ""), since:p.due ? endOf(p.due)-DAY+1 : p.created, title:p.title, promise:p.id, others:p.others}))
+      .concat(triage().slice(0, 5).map(p => ({key:"p:"+p.id, kind:"triage", project:p.project, label:p.project || "Your call", q:"Promise or idea? "+p.title, since:p.created, title:p.title, promise:p.id}))).filter(d => d.since <= now); }
   /* the owner's last corrections, shown to Claude as examples so its reading improves */
   const examples = () => fixes.slice(-12).map(f => '"'+f.quote.slice(0, 160)+'" → '+(f.k === "for" ? "it is for "+f.to : f.to === "dropped" ? "not worth keeping" : f.to === "idea" ? "an idea, not a promise" : f.to === "open" ? "a promise" : f.to));
 
