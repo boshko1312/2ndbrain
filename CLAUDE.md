@@ -12,6 +12,14 @@ and keeps their projects moving with unattended Claude Code runs.
   corrected themselves. Returns `sure`; Claude is only asked when it is not, or when there is an image.
 - `app/claude.js`: runs `claude -p` (Claude Code, non-interactive) so everything uses the subscription
   signed in on the computer. Never an API key: `ANTHROPIC_API_KEY` is stripped from the child's environment.
+- `app/promises.js`: promises, the one kind of commitment (for a person, a role, "work" or "me"); ideas and
+  "keep an eye on" items too. Read from each entry by rules at once, or by the existing sorting call when Claude
+  is on and the words suggest one (no extra call). Kept, missed and moved follow the owner's rulings at the top
+  of the file. Every change is a `promise` event; a bad day is a `badday` event.
+- `app/drop.js`: the drop folder `<record>/drop`. Each file is read once into an entry, then moved to
+  `drop/added/<day>/`; nothing is deleted. New Downloads can be copied in too (off by default, copy only).
+- `app/grok.js`: runs the Grok Build program (`grok`) headless for `/grok` research, only when switched on.
+  Web search and page reading only; no commands, no file edits; `XAI_API_KEY` is stripped.
 - `app/telegram.js`: the phone bot, by long polling. One paired chat only.
 - `app/bots.js`: jobs, the runner, the daily planner, the daily brief, most Telegram commands.
 - `app/voice.js` + `app/transcribe.py`: speech to text with the `faster-whisper` Python package on the
@@ -20,7 +28,8 @@ and keeps their projects moving with unattended Claude Code runs.
 - `app/board.js` + `app/public/board.html`: the Boardroom at `/board`. Every project, chat and bot on one
   screen, judged by plain rules (no model calls). Reads project folders with read-only git; Focus, Park,
   bot runs a day and "Not yet" are `board` events in the log, each with Undo. `/board` on the phone.
-- `app/public/index.html`: the local page (dump box, feed, Open list, Chats, Bots, Sorting, Phone panels).
+- `app/public/index.html`: the local page (dump box, feed, Promises panel, Chats, Bots, Sorting with the drop
+  folder and Grok switches, Phone panels).
 - `app/field/`: the particle view. Served at `/field` with the real record; `node app/build-demo.js`
   rebuilds the example-data demo in `artifacts/second-brain-os.html`.
 - `start.cmd`, `stop.cmd`, `autostart-on.cmd`, `autostart-off.cmd`: Windows launchers.
@@ -28,8 +37,9 @@ and keeps their projects moving with unattended Claude Code runs.
 ## Where data lives
 
 The record is a folder next to the repository (`../2ndbrain-record`, or `--dir`), never inside it:
-`log/YYYY-MM.jsonl` (append-only events: add, edit, delete), `files/` (attachments), `settings.json`
-(bot token, switches), `jobs.json`, `chats.json`. Project folders sit beside the app in the same parent
+`log/YYYY-MM.jsonl` (append-only events: add, edit, delete, board, promise, badday), `files/` (attachments),
+`settings.json` (bot token, switches), `jobs.json`, `chats.json`, `usage.json` (Claude calls and tokens per day),
+`drop/` and `drop.json`, `grok/` (Grok's empty working folder). Project folders sit beside the app in the same parent
 folder; each sub-folder there counts as a project.
 
 ## Rules that must keep holding
@@ -42,26 +52,31 @@ folder; each sub-folder there counts as a project.
 - A bot gets file tools only (Read, Glob, Grep, Edit, Write): no shell, no network. In a git folder it
   works on its own `bot/...` branch; the app commits there and returns the folder to the owner's branch.
   Nothing is merged or pushed. A folder with uncommitted changes is left alone. No git means read-only.
+- Deleting an entry also removes its promises' lines, because they quote its words.
+- The drop folder never deletes; Downloads is only ever read and copied from.
 - Text shown to the person: plain words, no jargon, and say what was done.
 
 ## Who does what
 
 - Rules (`sort.js`): every entry, free, instant.
 - Claude via `claude -p`: sorting when the rules are unsure and for images (haiku), reading where a chat
-  stands (haiku), the daily planner (sonnet), project bots (Claude Code's default model). All of it
-  counts against the subscription's usage limits, so keep calls few and small.
-- Grok: not called by this app. The person forwards research requests made by `/grok` to their own Grok
-  bot and forwards its answer back; an entry starting with `BRIEF · title` and `Project:` / `Area:` /
-  `Tags:` lines is filed by that header with no model call.
+  stands (haiku), the daily planner (sonnet), project bots (Claude Code's default model). Promises ride on
+  the sorting call (an extra `items` field) and only when the entry's words suggest one. All of it counts
+  against the subscription's usage limits, so keep calls few and small. Calls and tokens are counted per day.
+- Grok: off by default. Switched off, `/grok topic` makes a request the person forwards to their own Grok
+  bot by hand. Switched on (page or `/grok on`), the app runs `grok` on the computer with their own login,
+  up to a daily cap, web tools only. Either way, an entry starting with `BRIEF · title` and `Project:` /
+  `Area:` / `Tags:` lines is filed by that header with no model call.
 - Voice: local `faster-whisper`, no model service.
-- The daily brief, `/open`, `/find`, `/status`, `/chats`, reminders: plain code, no model.
+- The daily brief, `/promises`, `/find`, `/status`, `/chats`, `/badday`, reminders: plain code, no model.
 
 ## Working on it
 
 - Run: `node app/server.js --port 4317 --dir <record folder>`.
 - There is no test suite in the repo. Test with a throwaway `--dir`, and stand-ins set by environment
   variables: `SECONDBRAIN_CLAUDE_CMD` (a fake `claude`), `SECONDBRAIN_TELEGRAM_API` (a fake Telegram),
-  `SECONDBRAIN_CLAUDE_DIR` (session files), `SECONDBRAIN_BASE` (the projects folder).
+  `SECONDBRAIN_CLAUDE_DIR` (session files), `SECONDBRAIN_BASE` (the projects folder), `SECONDBRAIN_GROK_CMD`
+  (a fake `grok`), `SECONDBRAIN_DOWNLOADS` (a stand-in Downloads folder).
 - Lines in `app/*.js` are long single statements. Never put a `//` comment in the middle of a line.
   Run `node --check` on every file you touch.
 - Untested on real Windows, real Telegram and real Claude Code at the time of writing: treat reports

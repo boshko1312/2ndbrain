@@ -170,6 +170,8 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
     <div id="sortBody"></div>
     <h3 style="margin-top:18px">Drop folder</h3>
     <div id="dropBody"></div>
+    <h3 style="margin-top:18px">Research with Grok</h3>
+    <div id="grokBody"></div>
   </section>
   <section id="now" hidden aria-label="Promises and projects"></section>
   <div class="bar"><input id="q" type="search" placeholder="Search your record" aria-label="Search your record"><select id="fType" aria-label="Show"></select></div>
@@ -333,7 +335,12 @@ async function drawDrop(info){ const b = $("#dropBody"); if(!info){ try{ info = 
   b.append(el("p", "", info.downloads ? "New files in Downloads are copied in too ("+info.fromDownloads+" so far). Downloads itself is never changed." : "It can also copy in new files from your Downloads folder: PDFs, pictures, documents and recordings, from now on. Downloads itself is never changed."));
   b.append(sw(info.downloads ? "Stop picking up Downloads" : "Pick up new Downloads too", {downloads:!info.downloads}), " ", sw(info.on ? "Turn the drop folder off" : "Turn the drop folder on", {off:info.on}));
   if(info.problem) b.append(el("p", "hint", "Last problem: "+info.problem)); }
-async function drawSort(info){ drawDrop(); const b = $("#sortBody"); clearTimeout(sortTimer); if(!info){ try{ info = (await api("GET", "/api/settings")).claude; }catch(e){ return; } } b.textContent = "";
+async function drawGrok(info){ const b = $("#grokBody"); if(!info){ try{ info = await api("GET", "/api/grok"); }catch(e){ return; } } b.textContent = "";
+  const x = el("button", "btn"+(info.on ? "" : " pri"), info.on ? "Turn off" : "Let the app ask Grok"); x.type = "button"; x.onclick = async () => { x.disabled = true; try{ drawGrok(await api("POST", "/api/grok", {on:!info.on})); }catch(e){ say(e.message, true); } };
+  b.append(el("p", "", info.on ? "On. Sending /grok and a topic from the phone asks Grok on this computer, with web search only, and files its brief here. "+info.ranToday+" of "+info.cap+" used today." : "Off. Sending /grok and a topic from the phone gives you a request to forward to your Grok bot by hand."),
+    el("p", "hint", "When on, this runs the Grok Build program installed on this computer (grok), signed in with your own account. It may search the web and read pages; it cannot run commands or change files. Grok's own usage limits apply."), x);
+  if(info.error) b.append(el("p", "hint", "Last problem: "+info.error)); }
+async function drawSort(info){ drawDrop(); drawGrok(); const b = $("#sortBody"); clearTimeout(sortTimer); if(!info){ try{ info = (await api("GET", "/api/settings")).claude; }catch(e){ return; } } b.textContent = "";
   const btn = (t, body, cls) => { const x = el("button", "btn"+(cls || ""), t); x.type = "button"; x.onclick = async () => { x.disabled = true; try{ drawSort((await api("POST", "/api/settings/claude", body)).claude); }catch(e){ say(e.message, true); } }; return x; };
   $("#sortBtn").textContent = info.on ? "Sorting ✓" : "Sorting";
   const tester = () => { const t = el("button", "btn", "Test Claude"), out = el("p", "hint"); t.type = "button"; t.onclick = async () => { t.disabled = true; out.textContent = "Asking Claude Code on this computer… this can take up to a minute."; try{ const r = (await api("POST", "/api/settings/claude", {test:true})).test; out.textContent = r.ok ? "Claude answered in "+(r.ms/1000).toFixed(1)+" seconds. It works." : "It did not work: "+r.error; }catch(e){ out.textContent = e.message; } t.disabled = false; }; return [t, out]; };
