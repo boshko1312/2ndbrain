@@ -35,7 +35,7 @@ module.exports = function telegram({settings, save, addEntry, label, hooks}){ ho
     if(!text && !files.length) return say(chat, notes.length ? "Not saved: "+notes.join("; ")+"." : "I can save text, photos, files and voice notes. That message had none of those.");
     const sound = m.voice || m.audio || m.video || m.video_note; if(sound) notes.push(hooks.hears && hooks.hears() ? "I am writing out what is said in it; a second message follows" : "it is kept as a recording; what is said in it is not written out on this computer");
     const e = addEntry({text, files, tags:m.voice || m.video_note ? ["voice"] : []}, {when:new Date((m.date || Date.now()/1000)*1000), via:"telegram"});
-    return say(chat, "Saved · "+label(e)+(notes.length ? "\nNote: "+notes.join("; ")+"." : "")); }
+    return say(chat, "Saved · "+label(e)+(notes.length ? "\nNote: "+notes.join("; ")+"." : "")+(e.reply ? "\n\n"+e.reply.text : ""), e.reply && e.reply.buttons); }
 
   async function loop(my){ status = "connecting"; let wait = 1000;
     while(my === gen && tg()){
