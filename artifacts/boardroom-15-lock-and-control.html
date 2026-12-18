@@ -1,5 +1,5 @@
 <title>Boardroom lock screen and Control Center</title>
-<meta name="claude:search" content="A mockup of the Boardroom page of Second Brain, a private app that watches about 37 software projects. The top is a phone lock screen on a night sky: a big clock with this week's rings, live work as pills on the left and what waits on you as notifications on the right. Below it, Control Center style tiles give every project a verdict and its reason, with bot runs left and work landed per day.">
+<meta name="claude:search" content="A mockup of the Boardroom page of Second Brain, a private app that watches about 37 software projects. The top is a phone lock screen on a night sky: a big clock with this week's rings, live work as pills on the left and what waits on you as notifications on the right. Below it, Control Center style tiles give every project a verdict and its reason, with bot runs left and work landed per day. A 24-inch mode button fills the whole screen for an always-on monitor.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -559,6 +559,27 @@ body{background:radial-gradient(1400px 900px at 60% 0%,#0d1430,transparent 70%),
 .s-stale .xp .ic2,.s-lost .xp .ic2,.s-stale .xn .ic2,.s-lost .xn .ic2{width:34px;height:34px}
 .s-stale .xcc,.s-lost .xcc{height:calc(100vh - 522px)}
 .s-stale .xrh,.s-lost .xrh{margin-top:10px}
+/* 24-inch mode */
+.fsb{display:inline-flex;align-items:center;gap:7px;margin-left:10px;min-height:36px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.1);color:var(--ink);font-size:13.5px;font-weight:600;white-space:nowrap}
+.fsb:hover{background:rgba(255,255,255,.18)}.fsb svg{width:16px;height:16px}
+.view>header .fresh2{margin-left:auto}
+body.wall #app{grid-template-columns:minmax(0,1fr)}
+body.wall #nav,body.wall #mock{display:none}
+body.wall .view{padding:22px 40px 18px;translate:var(--shift,0 0);transition:translate 2s}
+body.wall .fsb{background:rgba(255,255,255,.05);color:var(--ink-3)}
+body.wall.idle,body.wall.idle *{cursor:none}
+body.wall.idle .fsb{opacity:0}
+body.wall .xtm{font-size:128px}
+body.wall .xcc{height:calc(100vh - 560px)}
+body.wall.s-stale .xcc,body.wall .s-stale .xcc,body.wall .s-lost .xcc{height:calc(100vh - 546px)}
+body.wall .xls{gap:44px}
+@media (max-width:820px){.fsb{display:none}}
+.fsb .fx{font-size:18px;line-height:1}
+body.wall .s-stale .xtm,body.wall .s-lost .xtm{font-size:104px}
+body.wall .xcc{height:calc(100vh - 484px)}
+body.wall .s-stale .xcc,body.wall .s-lost .xcc{height:calc(100vh - 500px)}
+body.wall .xr .pt small,body.wall .xtt small,body.wall .xp .pt small,body.wall .xn .pt small{font-size:13.5px}
+body.wall .xr .pt b{font-size:15px}body.wall .xri small,body.wall .xst small,body.wall .xw>small{font-size:12.5px}
 
 </style>
 <script>
@@ -985,6 +1006,18 @@ function body(s){ const off = s !== "live", stale = s === "stale", lost = s === 
   const nW = (G.waiting || []).length;
   const rvh = `<div class="xrh" data-i="${i++}">${g("check")}<b>Performance review</b><span class="num">${active().length}</span><small>every project, worst first</small><span class="sp"></span><button class="wpill" data-grp="waiting">${g("bell")}${nW} waiting on you, listed above</button><small>${g("star")} = in focus</small></div>`;
   return `<div class="xls">${left}${clock}${right}</div>${rvh}<div class="xcc">${hot("burning")}${hot("stuck", 2)}${hot("risk")}${wt}${sl}${ld}${smalls}</div>`; }
+/* 24-inch mode: the whole screen, no sidebar, for a monitor that is always on */
+const _head = head; head = function(){ const w = document.body.classList.contains("wall"); return _head().replace("</header>", `<button class="fsb" data-wall aria-pressed="${w}" title="${w ? "Leave 24-inch mode (Esc)" : "Fill the screen (F)"}">${w ? `<span class="fx">×</span>Exit` : `${FSI}24-inch mode`}</button></header>`); };
+const FSI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+let idleT = 0, shiftT = 0;
+function wall(on){ document.body.classList.toggle("wall", on); render();
+  if(on){ const el = document.documentElement; const go = el.requestFullscreen ? el.requestFullscreen() : null; if(go && go.catch) go.catch(() => toast("This window blocks full screen. Press F11, or open the page on its own.")); else if(!go) toast("Press F11 for full screen.");
+    shiftT = setInterval(() => { if(!RM) document.body.style.setProperty("--shift", `${Math.round(Math.random()*6-3)}px ${Math.round(Math.random()*6-3)}px`); }, 180000); }
+  else { clearInterval(shiftT); document.body.style.removeProperty("--shift"); if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } }
+document.addEventListener("click", e => { if(e.target.closest("[data-wall]")){ e.stopPropagation(); wall(!document.body.classList.contains("wall")); } }, true);
+document.addEventListener("fullscreenchange", () => { if(!document.fullscreenElement && document.body.classList.contains("wall")) wall(false); });
+document.addEventListener("keydown", e => { if(e.target.closest("input,textarea")) return; if(e.key === "f" || e.key === "F") wall(!document.body.classList.contains("wall")); else if(e.key === "Escape" && document.body.classList.contains("wall") && !document.fullscreenElement) wall(false); });
+document.addEventListener("mousemove", () => { document.body.classList.remove("idle"); clearTimeout(idleT); if(document.body.classList.contains("wall")) idleT = setTimeout(() => document.body.classList.add("idle"), 4000); });
 shell(); mockSwitch(); render();
 alive({land:() => setRing(document.querySelector(".r-l"), TODAY.landed/LASTWK.landed), turn:() => setRing(document.querySelector(".r-e"), TODAY.turns/LASTWK.turns)});
 
