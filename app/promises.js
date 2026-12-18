@@ -43,7 +43,7 @@ function dueOf(t, now){ const s = " "+t.toLowerCase()+" ", today = startOf(now |
 
 const ROLE = /\b(?:my |our |the )?(boss|manager|client|clients|customer|team|wife|husband|girlfriend|boyfriend|partner|mom|mum|dad|mother|father|brother|sister|son|daughter|landlord|accountant|lawyer|doctor|neighbou?r|friend)\b/i;
 const NOTNAME = new Set(["I", "I'll", "I'm", "I'd", "The", "A", "An", "This", "That", "It", "We", "You", "He", "She", "They", "My", "Our", "Me", "Ok", "Okay", "Todo", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December", "English", "Claude", "Grok", "Telegram", "Google", "Github", "GitHub", "Windows", "Second", "Brain"]);
-function whoFor(t){ let m;
+function whoFor(t){ let m; t = String(t || "").replace(/^\s*\p{Lu}(?=\p{Ll})/u, c => c.toLowerCase());      // "Send Petar…": the verb at the start is not a name
   if((m = /\b(?:told|promised|owe|tell|call|text|email|e-mail|message|ask|send|sent|pay|meet|remind|help|give|show|reply to|write to|get back to|for|to|with)\s+([A-Z][\p{L}'-]+(?:\s[A-Z][\p{L}'-]+)?)/u.exec(t))){ const n = m[1].split(" ").filter(w => !NOTNAME.has(w)).join(" "); if(n && !NOTNAME.has(m[1].split(" ")[0])) return n; }
   if((m = ROLE.exec(t))) return ("my "+m[1].toLowerCase()).replace(/^my (clients|customer)$/, "my client");
   if(/\b(work|office|invoice|meeting|deadline|shop|store|customers?|order|shipment|payroll|report)\b/i.test(t)) return "work";
