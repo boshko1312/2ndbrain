@@ -26,6 +26,7 @@ fs.mkdirSync(LOG, {recursive:true}); fs.mkdirSync(FILES, {recursive:true});
 
 /* ---------------------------------------------------------------- the record */
 const entries = new Map();                                 // id -> entry, the log folded into its current state
+const boardPrefs = new Map(), boardSnooze = new Map();     // the Boardroom's choices, also folded from the log: per project focus, parked, bot runs a day; per item "not yet" until
 const pad = n => String(n).padStart(2, "0");
 const monthOf = d => d.getFullYear()+"-"+pad(d.getMonth()+1);
 const newId = d => d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+"-"+crypto.randomBytes(3).toString("hex");
@@ -34,6 +35,7 @@ function apply(ev, logFile){
   if(ev.op === "add"){ entries.set(ev.id, {id:ev.id, ts:ev.ts, type:ev.type, text:ev.text || "", project:ev.project || "", area:ev.area || "Unsorted", tags:ev.tags || [], files:ev.files || [], auto:ev.auto || [], done:!!ev.done, via:ev.via || "", summary:"", sortedBy:"", logs:new Set([logFile])}); }
   else if(ev.op === "edit"){ const e = entries.get(ev.id); if(e){ Object.assign(e, ev.set); if(!ev.by && Object.keys(ev.set).some(k => k !== "done" && k !== "auto")) e.edited = ev.ts; e.logs.add(logFile); } }
   else if(ev.op === "delete") entries.delete(ev.id);
+  else if(ev.op === "board"){ if(ev.project){ const k = ev.project.toLowerCase(); boardPrefs.set(k, Object.assign({}, boardPrefs.get(k), ev.set)); } if(ev.key) boardSnooze.set(ev.key, ev.until || 0); }
 }
 function load(){ let bad = 0;
   for(const f of fs.readdirSync(LOG).filter(f => /^\d{4}-\d{2}\.jsonl$/.test(f)).sort())
@@ -100,9 +102,21 @@ const label = e => NAMES[e.type]+(e.project ? " · "+e.project : "")+(e.area !==
 const hooks = {}, phone = require("./telegram")({settings, save:saveSettings, addEntry, label, hooks});
 const markDone = id => { const e = entries.get(id); if(e && !e.done) append({op:"edit", id, ts:new Date().toISOString(), set:{done:true}}); };
 const chats = require("./chats")({root:ROOT, settings, save:saveSettings, ask:require("./claude").ask, base:BASE});
-const bots = require("./bots")({root:ROOT, settings, save:saveSettings, entries, addEntry, notify:phone.notify, markDone, extra:() => chats.briefLines(), base:BASE, folders:folderProjects});
+const prefs = n => boardPrefs.get(String(n || "").toLowerCase()) || {};
+const bots = require("./bots")({root:ROOT, settings, save:saveSettings, entries, addEntry, notify:phone.notify, markDone, extra:() => chats.briefLines(), base:BASE, folders:folderProjects, prefs});
+const dirOf = n => { const ps = (settings.bots && settings.bots.projects) || {}, k = Object.keys(ps).find(x => x.toLowerCase() === String(n).toLowerCase()); return k && ps[k].dir ? ps[k].dir : path.join(BASE, n); };
+const board = require("./board")({base:BASE, folders:folderProjects, dirOf, chats, bots, prefs, snoozedUntil:k => boardSnooze.get(k), started:Date.now()});
+function boardAct(b){ const now = new Date().toISOString();      // one choice on the Boardroom becomes one event in the log; the answer carries what undoes it
+  if(typeof b.key === "string"){ const key = one(b.key, 60); if(!/^[cj]:[\w-]{1,50}$/.test(key)) throw new Error("Unknown item."); const until = Math.max(0, Math.min(Date.now()+90*864e5, +b.until || 0)), was = boardSnooze.get(key) || 0; append({op:"board", ts:now, key, until}); return {key, until:was}; }
+  const name = board.view().projects.map(p => p.name).find(n => n.toLowerCase() === one(b.project, 120).toLowerCase()); if(!name) throw new Error("No project by that name.");
+  const s = b.set || {}, set = {}, cur = prefs(name), undo = {};
+  if(s.focus !== undefined) set.focus = !!s.focus; if(s.parked !== undefined) set.parked = !!s.parked;
+  if(s.runs !== undefined) set.runs = s.runs === null ? null : Math.max(0, Math.min(6, Math.round(+s.runs) || 0));
+  if(!Object.keys(set).length) throw new Error("Nothing to change."); for(const k of Object.keys(set)) undo[k] = cur[k] === undefined ? (k === "runs" ? null : false) : cur[k];
+  append({op:"board", ts:now, project:name, set}); return {project:name, set:undo}; }
 const line1 = (t, n) => { t = String(t || "").split("\n").map(x => x.trim()).find(Boolean) || ""; return t.length > n ? t.slice(0, n-1)+"…" : t; };
-async function extraCommand(text){ const m = /^\/(status|find|projects|bot|grok)(?:@\w+)?\s*([\s\S]*)$/i.exec(text); if(!m) return null; const c = m[1].toLowerCase(), arg = m[2].trim();      // the phone-side commands that need more than one part of the app
+async function extraCommand(text){ const m = /^\/(status|find|projects|bot|grok|board)(?:@\w+)?\s*([\s\S]*)$/i.exec(text); if(!m) return null; const c = m[1].toLowerCase(), arg = m[2].trim();
+  if(c === "board") return board.text();      // the phone-side commands that need more than one part of the app
   if(c === "status"){ const s = smart.info(), b = bots.info(), ch = chats.info();
     return ["Second Brain status", "Entries: "+entries.size, "Sorting: "+(s.on ? "Claude ("+s.model+", "+(s.when === "always" ? "every entry" : "only when the rules are unsure")+") · "+s.sorted+" sorted since start"+(s.paused ? "\n  PAUSED, tries again within the hour: "+s.error : s.error ? "\n  last problem: "+s.error : "") : "rules only (Claude is off)"),
       "Bots: "+(b.paused ? "paused" : b.running ? "working" : "idle")+" · "+b.ran+" of "+b.cap+" runs today · on for "+(b.projects.filter(p => p.mode !== "off" && p.dir).map(p => p.name).join(", ") || "no project yet"), "Chats: "+(ch.found ? ch.total+" found, "+ch.stuck+" gone quiet" : "none found on this computer"), (v => "Voice notes: "+(v.ready === false ? "not available · "+v.problem : (v.ready ? "written out on this computer" : "checking")+" (model "+v.model+") · "+v.done+" done"+(v.waiting ? ", "+v.waiting+" waiting" : "")+(v.problem && v.ready !== false ? "\n  last problem: "+v.problem : "")))(hear.info()), "Brief: every day at "+String(b.hour).padStart(2, "0")+":00"].join("\n"); }
@@ -119,7 +133,7 @@ async function extraCommand(text){ const m = /^\/(status|find|projects|bot|grok)
     "\n\nAnswer in exactly this form:\nBRIEF · <a short title>\nProject: "+(g.project || "<project name, or none>")+"\nArea: "+(g.area !== "Unsorted" ? g.area : "<one of: "+AREAS.slice(0, -1).join(", ")+">")+"\nTags: <two to four words, comma separated>\n\n<What it is, in two lines. What is true and what is not, with sources. Why it matters to me. What I could do with it.>"; }
 Object.assign(hooks, {command:async t => chats.command(t) || (await extraCommand(t)) || bots.command(t), button:bots.button, reply:bots.reply,
   hears:() => hear.on(),
-  menu:[["open", "What is open"], ["done", "Close one: /done 2"], ["brief", "The daily summary now"], ["find", "Search your record: /find words"], ["chats", "Claude Code chats gone quiet"], ["do", "Give a bot a task: /do Project: task"], ["bots", "What the bots are doing"], ["projects", "Your projects"], ["bot", "Switch a project's bots: /bot Name ask"], ["grok", "Prepare a research request for Grok"], ["status", "Is everything running"], ["pause", "Stop the bots"], ["resume", "Start the bots again"]].map(x => ({command:x[0], description:x[1]}))});
+  menu:[["board", "Every project at a glance"], ["open", "What is open"], ["done", "Close one: /done 2"], ["brief", "The daily summary now"], ["find", "Search your record: /find words"], ["chats", "Claude Code chats gone quiet"], ["do", "Give a bot a task: /do Project: task"], ["bots", "What the bots are doing"], ["projects", "Your projects"], ["bot", "Switch a project's bots: /bot Name ask"], ["grok", "Prepare a research request for Grok"], ["status", "Is everything running"], ["pause", "Stop the bots"], ["resume", "Start the bots again"]].map(x => ({command:x[0], description:x[1]}))});
 
 /* ---------------------------------------------------------------- voice: what is said in a voice note, audio file or short video becomes the entry's text */
 const isSound = f => /^(audio|video)\//.test(f.mime || "") || /\.(ogg|oga|opus|mp3|m4a|wav|flac|mp4|mov|webm)$/i.test(f.name || "");
@@ -185,6 +199,9 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://"+req.headers.host), p = url.pathname, m = req.method;
     if(m !== "GET" && m !== "HEAD"){ if(req.headers["x-2b"] !== "1" || (req.headers.origin && !ORIGINS.has(req.headers.origin)) || !/^application\/json/.test(req.headers["content-type"] || "application/json")) return json(res, 403, {error:"Forbidden."}); }   // other websites cannot write to the record
     if(m === "GET" && p === "/") return page(res, fs.readFileSync(path.join(PUBLIC, "index.html")));
+    if(m === "GET" && p === "/board") return page(res, fs.readFileSync(path.join(PUBLIC, "board.html")));
+    if(m === "GET" && p === "/api/board") return json(res, 200, board.view());
+    if(m === "POST" && p === "/api/board"){ try{ return json(res, 200, {undo:boardAct(await body(req)), board:board.view()}); }catch(e){ return json(res, 400, {error:e.message}); } }
     if(m === "GET" && p === "/field") return page(res, entries.size ? fieldPage() : emptyField());
     if(m === "GET" && p === "/api/entries") return json(res, 200, {entries:all(), dir:ROOT, areas:AREAS, types:TYPES, count:entries.size, rev});
     if(m === "GET" && p === "/api/count") return json(res, 200, {count:entries.size, rev});
@@ -214,7 +231,7 @@ const server = http.createServer(async (req, res) => {
   }catch(e){ const code = e.code === 413 ? 413 : e instanceof SyntaxError || e.code === 400 || /^(Unknown|Nothing|An attached|A file)/.test(e.message) ? 400 : 500; if(code === 500) console.error(e); if(!res.headersSent) json(res, code, {error:code === 500 ? "Something went wrong while saving. Nothing was lost; try again." : e.message}); }
 });
 
-load(); phone.start(); bots.start(); chats.start();
+load(); phone.start(); bots.start(); chats.start(); board.start();
 try{ fs.writeFileSync(path.join(ROOT, "server.pid"), String(process.pid)); }catch(e){}
 const openBrowser = url => { const c = process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]]; try{ spawn(c[0], c[1], {stdio:"ignore", detached:true}).on("error", () => {}).unref(); }catch(e){} };
 server.on("error", e => { if(e.code === "EADDRINUSE" && args.includes("--open")) openBrowser("http://localhost:"+PORT); console.error(e.code === "EADDRINUSE" ? "\n  Second Brain is already running on this computer (probably in the background). Open http://localhost:"+PORT+"\n  To stop it, run stop.cmd.\n" : e); process.exit(1); });

@@ -12,7 +12,8 @@
 const fs = require("fs"), path = require("path"), { spawn } = require("child_process");
 const { exec, ask } = require("./claude");
 
-module.exports = function bots({root, settings, save, entries, addEntry, notify, markDone, extra, base, folders}){
+module.exports = function bots({root, settings, save, entries, addEntry, notify, markDone, extra, base, folders, prefs}){
+  const pref = n => (prefs && prefs(n)) || {};      // the Boardroom's choices per project: focus, parked, bot runs a day
   const FILE = path.join(root, "jobs.json");
   let st = {jobs:[], seq:0, day:"", ran:0, lastBrief:"", planned:{}, capTold:""}; try{ Object.assign(st, JSON.parse(fs.readFileSync(FILE, "utf8"))); }catch(e){}
   const persist = () => { fs.writeFileSync(FILE+".tmp", JSON.stringify(st)); fs.renameSync(FILE+".tmp", FILE); };
@@ -39,7 +40,7 @@ module.exports = function bots({root, settings, save, entries, addEntry, notify,
       if(isGit){ if((await git(p.dir, ["status", "--porcelain"])).out) throw new Error("The project folder has changes that are not committed, so the bot left it alone. Commit or stash them, then send the task again.");
         orig = (await git(p.dir, ["rev-parse", "--abbrev-ref", "HEAD"])).out; if(!orig || orig === "HEAD") throw new Error("The project folder is not on a branch, so the bot left it alone.");
         const br = "bot/"+j.id+"-"+(j.task.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "task"), r = await git(p.dir, ["checkout", "-b", br]); if(r.code) throw new Error("Could not start a branch for the bot: "+r.out.slice(0, 140)); j.branch = br; j.orig = orig; persist(); }
-      st.ran++; persist();                                 // only a run that reaches Claude counts toward the daily limit
+      st.ran++; if(!st.by || st.by.day !== today()) st.by = {day:today(), n:{}}; st.by.n[j.project] = (st.by.n[j.project] || 0)+1; persist();                                 // only a run that reaches Claude counts toward the daily limit
       text = await exec(prompt(j, isGit), {cwd:p.dir, model:cfg().model, tools:isGit ? "Read,Glob,Grep,Edit,Write" : "Read,Glob,Grep", permission:isGit ? "acceptEdits" : "dontAsk", maxTurns:60, timeout:25*60000}); }
     catch(e){ err = e.message; }
     if(j.branch){ await git(p.dir, ["add", "-A"]); const ch = (await git(p.dir, ["diff", "--cached", "--name-only"])).out;      // whatever happened, the folder goes back to the branch it was on
@@ -53,7 +54,8 @@ module.exports = function bots({root, settings, save, entries, addEntry, notify,
     j.msg = await notify((err ? "⚠️ " : j.needs ? "❓ " : "✅ ")+j.project+" · "+first(j.task, 90)+"\n\n"+j.summary+where+(j.needs ? "\n\nNeeds you: "+j.needs+"\n\nReply to this message with your answer and the bot continues." : "")); persist(); }
 
   async function pump(){ if(running || cfg().paused) return; if(st.day !== today()){ st.day = today(); st.ran = 0; }
-    const j = st.jobs.find(x => x.status === "queued"); if(!j) return;
+    const ranFor = n => st.by && st.by.day === today() ? st.by.n[n] || 0 : 0, room = x => { const r = pref(x.project).runs; return !pref(x.project).parked && !(typeof r === "number" && ranFor(x.project) >= r); };      // a project's own share of the day, and focus projects first
+    const q = st.jobs.filter(x => x.status === "queued" && room(x)), j = q.find(x => pref(x.project).focus) || q[0]; if(!j) return;
     if(st.ran >= cfg().cap){ if(st.capTold !== today()){ st.capTold = today(); persist(); notify("Today's limit of "+cfg().cap+" bot runs is used up. "+st.jobs.filter(x => x.status === "queued").length+" task(s) wait until tomorrow. Send /bots to see them."); } return; }
     await runJob(j); pump(); }
   function addJob(project, task, o){ o = o || {}; task = String(task || "").replace(/\s+/g, " ").trim().slice(0, 1200); const p = cfg().projects[project];
@@ -90,7 +92,7 @@ module.exports = function bots({root, settings, save, entries, addEntry, notify,
 
   async function tick(){ const now = new Date(), b = cfg();
     if(now.getHours() >= b.hour && st.lastBrief !== today()){ st.lastBrief = today(); persist(); if(entries.size || (extra && extra().length)) await notify(brief());
-      if(!b.paused) for(const name of Object.keys(b.projects)) if(b.projects[name].mode !== "off" && b.projects[name].dir && st.planned[name] !== today()){ st.planned[name] = today(); persist(); await plan(name); } }
+      if(!b.paused) for(const name of Object.keys(b.projects).sort((x, y) => (pref(y).focus ? 1 : 0)-(pref(x).focus ? 1 : 0))) if(b.projects[name].mode !== "off" && b.projects[name].dir && !pref(name).parked && pref(name).runs !== 0 && st.planned[name] !== today()){ st.planned[name] = today(); persist(); await plan(name); } }
     pump(); }
 
   /* ---- Telegram */
@@ -123,5 +125,11 @@ module.exports = function bots({root, settings, save, entries, addEntry, notify,
   async function recover(){ for(const j of st.jobs) if(j.status === "running"){ const p = cfg().projects[j.project];      // the app was closed in the middle of a run: put the folder back and say so
       if(j.branch && p && p.dir && fs.existsSync(p.dir) && (await git(p.dir, ["rev-parse", "--abbrev-ref", "HEAD"])).out === j.branch){ await git(p.dir, ["add", "-A"]); await git(p.dir, ["-c", "user.name=Second Brain bot", "-c", "user.email=bot@localhost", "commit", "-q", "-m", "bot: "+first(j.task, 60)+" (unfinished)"]); await git(p.dir, ["checkout", j.orig]); }
       j.status = "failed"; j.summary = "The app was closed while this was running."+(j.branch ? " Whatever it had done is on branch "+j.branch+"." : ""); j.finished = Date.now(); } persist(); }
-  return { command, button, reply, info, set, setProject, addJob, decide, brief, tick, start(){ recover().then(() => { setTimeout(tick, 4000); setInterval(tick, 60000); }); } };
+  /* what the Boardroom shows: what runs now, what waits on the owner, what failed, and runs per project this week and last */
+  function board(){ const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate()-(d.getDay()+6)%7); const mon = d.getTime(), prev = mon-7*864e5, week = {}, last = {};
+    for(const j of st.jobs) if(j.started){ if(j.started >= mon) week[j.project] = (week[j.project] || 0)+1; else if(j.started >= prev) last[j.project] = (last[j.project] || 0)+1; }
+    const pick = j => ({id:j.id, project:j.project, task:j.task, status:j.status, needs:j.needs || "", summary:j.summary || "", from:j.from || "", created:j.created, started:j.started || 0, finished:j.finished || 0, branch:j.branch || ""});
+    return {running:running ? pick(running) : null, waiting:st.jobs.filter(j => j.status === "needs you" || j.status === "waiting for you").map(pick), failed:st.jobs.filter(j => j.status === "failed" && j.finished > prev).map(pick), done:st.jobs.filter(j => j.status === "done" && j.finished >= mon).map(pick),
+      week, last, cap:cfg().cap, paused:!!cfg().paused, hour:cfg().hour, ranToday:st.day === today() ? st.ran : 0, on:Object.keys(cfg().projects).filter(n => cfg().projects[n].mode !== "off" && cfg().projects[n].dir && !pref(n).parked)}; }
+  return { command, button, reply, info, board, set, setProject, addJob, decide, brief, tick, start(){ recover().then(() => { setTimeout(tick, 4000); setInterval(tick, 60000); }); } };
 };

@@ -124,7 +124,7 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
 <main>
   <header>
     <div><h1>Second Brain</h1><div id="where">Loading…</div></div>
-    <span><button class="btn" id="chatsBtn" type="button">Chats</button> <button class="btn" id="botsBtn" type="button">Bots</button> <button class="btn" id="sortBtn" type="button">Sorting</button> <button class="btn" id="phoneBtn" type="button">Phone</button> <a class="btn" href="/field">Open the Field</a></span>
+    <span><button class="btn" id="chatsBtn" type="button">Chats</button> <button class="btn" id="botsBtn" type="button">Bots</button> <button class="btn" id="sortBtn" type="button">Sorting</button> <button class="btn" id="phoneBtn" type="button">Phone</button> <a class="btn" href="/field">Open the Field</a> <a class="btn" href="/board">Boardroom</a></span>
   </header>
 
   <section class="card" id="composer" aria-label="New entry">
@@ -317,6 +317,7 @@ $("#q").oninput = render; $("#fType").onchange = render;
 $("#phoneBtn").onclick = () => { const c = $("#phone"); c.hidden = !c.hidden; if(!c.hidden) drawPhone(); };
 $("#chatsBtn").onclick = () => { const c = $("#chats"); c.hidden = !c.hidden; if(!c.hidden) drawChats(); };
 $("#botsBtn").onclick = () => { const c = $("#bots"); c.hidden = !c.hidden; if(!c.hidden) drawBots(); else clearTimeout(botsTimer); };
+if(location.hash === "#bots") $("#botsBtn").click();      // the Boardroom links here to open the Bots panel
 $("#sortBtn").onclick = () => { const c = $("#sorting"); c.hidden = !c.hidden; if(!c.hidden) drawSort(); else clearTimeout(sortTimer); };
 setInterval(async () => { if(document.hidden || busy || document.querySelector(".edit")) return; try{ const c = (await api("GET", "/api/count")).rev; if(c !== rev){ const r = await api("GET", "/api/entries"); entries = r.entries; rev = r.rev; render(); } }catch(e){} }, 4000);      // entries that arrive from the phone show up by themselves
 document.addEventListener("keydown", e => { if((e.ctrlKey || e.metaKey) && e.key === "Enter" && !inEdit(e.target)){ e.preventDefault(); save(false); } });

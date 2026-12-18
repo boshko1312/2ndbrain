@@ -17,6 +17,9 @@ and keeps their projects moving with unattended Claude Code runs.
 - `app/voice.js` + `app/transcribe.py`: speech to text with the `faster-whisper` Python package on the
   computer (optional; the only Python in the project). Voice notes, audio and video get their words as text.
 - `app/chats.js`: reads Claude Code session files under `~/.claude/projects` and reports chats gone quiet.
+- `app/board.js` + `app/public/board.html`: the Boardroom at `/board`. Every project, chat and bot on one
+  screen, judged by plain rules (no model calls). Reads project folders with read-only git; Focus, Park,
+  bot runs a day and "Not yet" are `board` events in the log, each with Undo. `/board` on the phone.
 - `app/public/index.html`: the local page (dump box, feed, Open list, Chats, Bots, Sorting, Phone panels).
 - `app/field/`: the particle view. Served at `/field` with the real record; `node app/build-demo.js`
   rebuilds the example-data demo in `artifacts/second-brain-os.html`.

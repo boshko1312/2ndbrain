@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Boardroom</title>
+<style>
+:root{color-scheme:dark;--bg:#05070e;--bg2:#1c1c1e;--hair:rgba(255,255,255,.09);
+  --ink:#fff;--ink-2:rgba(235,235,245,.72);--ink-3:rgba(235,235,245,.5);--ink-4:rgba(235,235,245,.28);
+  --accent:#40e0c0;--green:#30d158;--yellow:#ffd60a;--orange:#ff9f0a;--blue:#0a84ff;--red:#ff453a;--pink:#ff375f;--purple:#bf5af2;
+  --text:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","Helvetica Neue",Inter,system-ui,sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Display","Segoe UI","Helvetica Neue",Inter,system-ui,sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(1200px 700px at 70% 10%,rgba(40,60,110,.16),transparent 70%),var(--bg);color:var(--ink);font:14px/1.45 var(--text);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button,select{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:inherit}
+.num{font-variant-numeric:tabular-nums}
+svg.g{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#view{position:relative;z-index:1;display:flex;flex-direction:column;min-height:100vh;padding:18px max(28px,env(safe-area-inset-right,0px)) 18px max(28px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+header h1{font:700 26px var(--display);margin:0;letter-spacing:-.01em}
+header .sp{flex:1}
+.fresh{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:var(--bg2);font:600 13px var(--text);color:var(--ink-2)}
+.fresh.st{color:var(--yellow)}.fresh.ls{color:#ff8278}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(48,209,88,.6);animation:beat 2s ease-out infinite}
+@keyframes beat{70%{box-shadow:0 0 0 7px rgba(48,209,88,0)}}
+.hb{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.1);font-size:13.5px;font-weight:600;white-space:nowrap;text-decoration:none}
+.hb:hover{background:rgba(255,255,255,.18)}.hb svg{width:16px;height:16px}
+.bn{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:12px;margin:-2px 0 12px;font-size:13.5px}
+.bn span{color:var(--ink-2)}
+.bn.st{background:color-mix(in srgb,var(--yellow) 14%,var(--bg2));color:var(--yellow)}
+.bn.ls{background:color-mix(in srgb,var(--red) 16%,var(--bg2));color:#ff8278}
+.glass{background:linear-gradient(160deg,rgba(40,44,66,.92),rgba(24,26,40,.92));border:1px solid rgba(255,255,255,.08)}
+.ic{position:relative;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;font:600 13px var(--display);color:#fff;flex:none;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 80%,#fff 6%),color-mix(in srgb,var(--c) 50%,#000));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2)}
+.breathe{animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{50%{box-shadow:0 0 0 2px #30d158,0 0 26px 4px rgba(48,209,88,.55)}}
+.kind{display:inline-flex;align-items:center;gap:3px;font:500 11px var(--text);font-style:normal;color:var(--ink-3);padding:1px 6px 1px 4px;border-radius:6px;background:rgba(255,255,255,.07)}
+.kind svg{width:11px;height:11px}.kind.dk{color:var(--yellow);background:rgba(255,214,10,.12)}
+.fs{display:inline-flex;margin-left:4px;color:#ffd60a}.fs svg{width:12px;height:12px;fill:#ffd60a}
+.mini{flex:none;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.1);font:600 12.5px var(--text);color:var(--ink);white-space:nowrap}
+.mini:hover{background:rgba(255,255,255,.18)}.mini.pri{background:var(--blue);color:#fff}.mini:disabled{opacity:.35;cursor:default}
+.wave{display:inline-flex;align-items:center;gap:2px;height:18px}
+.wave i{width:3px;height:100%;border-radius:2px;background:var(--w);animation:talk 1s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:-.2s;animation-duration:.8s}.wave i:nth-child(3){animation-delay:-.5s;animation-duration:1.1s}.wave i:nth-child(4){animation-delay:-.3s;animation-duration:.7s}.wave i:nth-child(5){animation-delay:-.6s;animation-duration:.95s}
+@keyframes talk{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+.arc{transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1)}
+/* top band */
+.xls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr) minmax(0,1fr);gap:28px;align-items:start}
+.xcol{display:flex;flex-direction:column;gap:7px}
+.xch{display:flex;align-items:center;gap:8px;font:700 19px var(--display);margin:0 4px 2px}
+.xch svg{width:19px;height:19px}.xch span{color:var(--ink)}
+.xch b{font:700 14px var(--display);background:rgba(255,255,255,.12);border-radius:20px;padding:1px 9px}
+.xch small{margin-left:auto;font:500 12.5px var(--text);color:var(--ink-3);display:flex;align-items:center;gap:5px}
+.rd{width:7px;height:7px;border-radius:50%;background:var(--red);display:inline-block}
+.xp,.xn{display:flex;align-items:center;gap:8px;padding:7px 10px 7px 7px;border-radius:22px}
+.xpm,.xnm{display:flex;align-items:center;gap:11px;flex:1;text-align:left}
+.xp .ic{border-radius:50%}
+.pt{display:flex;flex-direction:column;flex:1}
+.pt b{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden}
+.pt small{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xwarn{color:var(--orange)}
+.xsig{display:flex;align-items:center;color:var(--orange)}.xsig svg{width:18px;height:18px}
+.tmr{font:700 16px var(--display);color:var(--green);white-space:nowrap}
+.xp.dim{opacity:.6}
+.none2{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--ink-3);padding:18px;border-radius:22px;font-size:14px;text-align:center}.none2 svg{width:22px;height:22px}
+.xq{display:flex;align-items:center;gap:6px;margin:3px 6px 0;font-size:12.5px;color:var(--ink-3);flex-wrap:wrap}
+.xq>svg{width:15px;height:15px}
+.xq button{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 3px;border-radius:20px;background:rgba(255,255,255,.06)}
+.xq button:hover{background:rgba(255,255,255,.12)}
+.xq .ic{width:22px;height:22px;border-radius:50%;font-size:9px}
+.xq b{font-weight:600;color:var(--ink-2)}.xq em{font-style:normal;font-weight:700;color:var(--orange)}
+.xn .age{flex:none;font:700 15px var(--display);color:var(--yellow)}.xn .age.old{color:var(--red)}
+.xn.first{flex-wrap:wrap;background:linear-gradient(160deg,rgba(255,69,58,.3),rgba(36,28,40,.92))}
+.xn.first .acts{display:flex;gap:6px;width:100%;padding-left:51px;padding-bottom:2px}
+.xmore{display:flex;align-items:center;gap:4px;margin:2px 6px;font-size:12.5px;color:var(--ink-3)}
+.xmore:hover{color:var(--ink)}
+.xclk{text-align:center}
+.dt{display:inline-flex;align-items:center;gap:6px;font:600 15px var(--display);color:var(--ink-2)}
+.xtm{font:700 104px/1 var(--display);letter-spacing:-.03em;margin:2px 0 14px;background:linear-gradient(180deg,#fff,rgba(255,255,255,.6));-webkit-background-clip:text;background-clip:text;color:transparent}
+.xws{display:flex;justify-content:center;gap:14px}
+.xw{display:flex;flex-direction:column;align-items:center;width:104px;text-align:center}
+.xwr{position:relative;width:96px;height:96px;border-radius:50%;display:grid;place-items:center}
+.xwr>svg{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
+.xwr span{display:flex;flex-direction:column;align-items:center}
+.xwr span svg{width:16px;height:16px}
+.xwr b{font:700 22px var(--display);color:var(--ink)}
+.xw>b{margin-top:7px;font-size:13.5px;font-weight:600}
+.xw>small{font-size:11.5px;color:var(--ink-3)}
+.xcap{margin:8px 0 0;font-size:11.5px;color:var(--ink-3)}
+/* review */
+.xrh{display:flex;align-items:center;gap:8px;margin:16px 4px 9px;font-size:13px;color:var(--ink-3)}
+.xrh>svg{width:19px;height:19px;color:var(--ink-2)}
+.xrh>b{font:700 19px var(--display);color:var(--ink)}
+.xrh>.num{font:700 14px var(--display);color:var(--ink);background:rgba(255,255,255,.12);border-radius:20px;padding:1px 9px}
+.xrh .sp{flex:1}.xrh small{display:flex;align-items:center;gap:4px}.xrh small svg{width:13px;height:13px}
+.xcc{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:12px;min-height:380px}
+.xt{position:relative;display:flex;flex-direction:column;border-radius:26px;padding:12px 14px;background:linear-gradient(160deg,rgba(40,44,66,.92),rgba(24,26,40,.92));border:1px solid rgba(255,255,255,.07);overflow:hidden;min-height:0;grid-column:span 2}
+.xt.hot{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 30%,rgb(30,30,46)),color-mix(in srgb,var(--c) 7%,rgb(22,24,38)))}
+.xt.calm{background:linear-gradient(160deg,rgba(40,44,66,.8),rgba(24,26,40,.8))}
+.xth{display:flex;align-items:center;gap:10px;text-align:left;margin-bottom:4px;width:100%}
+.ccg{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;flex:none;background:rgba(255,255,255,.1);color:var(--c)}
+.ccg svg{width:20px;height:20px}
+.xt.hot .ccg{background:var(--c);color:#fff;box-shadow:0 0 20px color-mix(in srgb,var(--c) 60%,transparent)}
+.xtt{display:flex;flex-direction:column;flex:1}
+.xtt b{font:700 17px var(--display);color:var(--c)}.xtt b .num{color:var(--ink)}
+.xtt small{font-size:12px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.xtt em{font-style:normal;color:var(--ink)}
+.vr{font-size:11px;color:var(--ink-3);white-space:nowrap;align-self:flex-start;margin-top:3px}
+.xr{display:flex;align-items:center;gap:10px;padding:4px 6px;border-radius:12px;text-align:left;width:100%}
+.xr:hover{background:rgba(255,255,255,.07)}
+.xr .ic{width:28px;height:28px;border-radius:8px;font-size:10px}
+.xr .pt b{font-size:14px}.xr .pt small{font-size:12px}
+.pn{display:inline-flex;align-items:center;gap:3px;font:600 13px var(--display);color:var(--ink-2);white-space:nowrap}.pn i{font-style:normal;color:var(--ink-3);margin:0 2px}.pn .ok{color:var(--green)}.pn .no{color:var(--ink-3)}
+.more2{align-self:flex-start;margin:2px 0 0 44px;font-size:12px;color:var(--ink-3)}
+.none{margin:auto;color:var(--ink-3);font-size:13px}
+.xri{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 6px;align-content:center}
+.xri button{display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;padding:3px 4px;border-radius:12px}
+.xri button:hover{background:rgba(255,255,255,.07)}
+.wri{grid-row:span 2;position:relative;width:40px;height:40px}.wri svg{width:100%;height:100%}
+.wri em{position:absolute;inset:0;display:grid;place-items:center;font:700 11px var(--display);font-style:normal;color:var(--ink-2)}
+.xri b{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px}
+.xri small{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xsl{grid-column:span 1;padding:0;justify-content:space-between;text-align:center}
+.slf{position:absolute;left:0;right:0;bottom:0;overflow:hidden;background:linear-gradient(#bf5af2,#7d3fc9);transition:height 1s}
+.xslt{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;padding-top:14px}
+.xslt b{font:700 30px var(--display)}.xslt b i{font-style:normal;font-size:14px;color:var(--ink-3);font-weight:600}
+.xslt small{font-size:12px;color:var(--ink-2)}
+.xslb{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 8px 12px;font-size:11.5px;font-weight:600}
+.xslb svg{width:13px;height:13px}
+.xld{grid-column:span 1}
+.xth2{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2)}.xth2 svg{width:16px;height:16px;color:var(--green)}.xth2 b{font-weight:600}
+.xbars{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px;min-height:0}
+.xbars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-height:0}
+.xbars i{width:100%;max-width:18px;border-radius:4px;background:#30d158;opacity:.7;min-height:4px}
+.xbars .td i{opacity:1;box-shadow:0 0 12px rgba(48,209,88,.7)}.xbars .fut i{background:var(--ink-3);opacity:.3}
+.xbars em{font:700 11.5px var(--display);font-style:normal;color:var(--ink-2)}
+.xbars small{font-size:10.5px;color:var(--ink-3)}.xbars .td small{color:var(--green);font-weight:700}
+.xsm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px;padding:10px 12px}
+.xs{display:flex;flex-direction:column;gap:2px}
+.xsh{display:flex;align-items:center;gap:8px;width:100%}
+.xsh .ccg{width:30px;height:30px}.xsh .ccg svg{width:16px;height:16px}
+.xsh>.num{font:700 20px var(--display)}
+.xst{display:flex;flex-direction:column}.xst b{font-size:13px;color:var(--c);font-weight:600}
+.xst small{font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xsn{display:flex;flex-wrap:wrap;gap:3px;padding-left:38px}
+.xsn button{font-size:11.5px;color:var(--ink-2);padding:1px 7px;border-radius:10px;background:rgba(255,255,255,.06)}
+.xsn button:hover{background:rgba(255,255,255,.13);color:var(--ink)}
+/* empty and loading */
+.big{margin:auto;max-width:560px;text-align:center;padding:40px 0}
+.big h2{font:700 28px var(--display);margin:12px 0 8px}.big p{color:var(--ink-2);font-size:15px;margin:0 0 6px}
+.big code{background:rgba(255,255,255,.08);padding:2px 6px;border-radius:6px;font-size:13px;overflow-wrap:anywhere}
+.sk{height:120px;border-radius:26px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.09),rgba(255,255,255,.04));background-size:200% 100%;animation:sh 1.4s linear infinite}
+@keyframes sh{from{background-position:100% 0}to{background-position:-100% 0}}
+/* the side sheet */
+#scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45)}
+#sheet{position:fixed;top:0;right:0;bottom:0;z-index:41;width:min(480px,100%);overflow:auto;padding:22px max(22px,env(safe-area-inset-right,0px)) 28px 22px;background:#14151f;border-left:1px solid var(--hair);box-shadow:-20px 0 60px rgba(0,0,0,.5)}
+#sheet h2{font:700 24px var(--display);margin:0;display:flex;align-items:center;gap:8px}
+#sheet .top{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+#sheet .x{margin-left:auto;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:20px;line-height:1}
+.vs{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--c)}.vs svg{width:16px;height:16px}
+.why{font-size:16px;margin:6px 0 4px}
+.against{font-size:13px;color:var(--ink-3);margin:0 0 16px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.facts div{background:rgba(255,255,255,.05);border-radius:14px;padding:9px 11px}
+.facts b{display:block;font:700 20px var(--display)}.facts small{color:var(--ink-3);font-size:12px}
+.lines{margin:0 0 16px;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.lines li{display:flex;gap:8px;font-size:13.5px;color:var(--ink-2)}.lines li svg{width:16px;height:16px;margin-top:1px}
+.lines .ok{color:var(--green)}.lines .bad{color:#ff8278}
+h3{font:600 13px var(--text);color:var(--ink-3);margin:18px 0 8px}
+.acts2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.acts2 .mini{padding:8px 14px;font-size:13.5px;min-height:38px}
+.acts2 select{min-height:38px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.1);font-size:13.5px;font-weight:600}
+.acts2 select option{background:#1c1c1e}
+.cmd{display:flex;gap:8px;align-items:flex-start;background:rgba(0,0,0,.35);border:1px solid var(--hair);border-radius:12px;padding:10px 12px;margin:6px 0 4px}
+.cmd code{flex:1;font:12.5px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;user-select:all}
+.note{font-size:12.5px;color:var(--ink-3);margin:6px 0 0}
+.q{font-size:16px;margin:4px 0 10px}
+.sum{font-size:13.5px;color:var(--ink-2);white-space:pre-wrap;background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px}
+.plist{display:flex;flex-direction:column;gap:2px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;padding:10px 16px;border-radius:999px;font-size:13.5px;max-width:calc(100% - 32px);background:rgba(44,44,50,.96);border:1px solid var(--hair);box-shadow:0 12px 40px rgba(0,0,0,.5);display:flex;align-items:center;gap:12px}
+#toast button{font-weight:600;color:var(--accent)}
+/* 24-inch mode */
+body.wall #view{padding:22px 40px 18px;translate:var(--shift,0 0);transition:translate 2s;height:100vh}
+body.wall .hb.wb{background:rgba(255,255,255,.05);color:var(--ink-3)}
+body.wall .hb.home{display:none}
+body.wall.idle,body.wall.idle *{cursor:none}
+body.wall.idle .hb{opacity:0}
+body.wall .xtm{font-size:128px}
+body.wall .xls{gap:44px}
+body.wall .xr .pt small,body.wall .xtt small,body.wall .xp .pt small,body.wall .xn .pt small{font-size:13.5px}
+body.wall .xr .pt b{font-size:15px}body.wall .xri small,body.wall .xst small,body.wall .xw>small{font-size:12.5px}
+@media (min-width:1301px) and (min-height:820px){body:not(.wall) #view{height:100vh}}
+@media (max-width:1300px){.xls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.xclk{grid-column:1/-1;order:-1}.xcc{grid-template-rows:none;grid-auto-rows:minmax(190px,auto)}}
+@media (max-width:820px){#view{padding:14px 16px}.xls{grid-template-columns:minmax(0,1fr);gap:22px}.xtm{font-size:76px}.xws{gap:6px}.xw{width:80px}.xwr{width:72px;height:72px}.xwr b{font-size:17px}
+ .xcc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.xt{grid-column:span 2}.xsl,.xld{grid-column:span 1;min-height:180px}.xri{grid-template-columns:repeat(2,minmax(0,1fr))}.vr,.xch small,.xrh small{display:none}.xsm{grid-template-columns:minmax(0,1fr)}
+ header{flex-wrap:wrap}header .fresh{order:5}.wb{display:none}.pt small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.xsig{display:none}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="scrim" hidden></div>
+<aside id="sheet" hidden aria-modal="true" role="dialog"></aside>
+<div id="toast" hidden></div>
+<script>
+{
+"use strict";
+/* The Boardroom page. Reads /api/board every 30 seconds; every choice made here is one event in the record, with Undo. */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const GL = {chat:'<path d="M4 5.5h16v10H9.5L5 19.5v-4H4z"/>', bot:'<rect x="5" y="8.5" width="14" height="10.5" rx="3"/><path d="M12 4.5v4M9.5 13.5v.5M14.5 13.5v.5"/>',
+  flame:'<path d="M12 3.5c.8 3.6 5.2 5.3 5.2 10a5.2 5.2 0 0 1-10.4 0c0-2.4 1.3-3.6 2-5.1 1 1.6 2.2 2.2 2.2 2.2S10.4 7 12 3.5z"/>', pause:'<circle cx="12" cy="12" r="8.5"/><path d="M10 9v6M14 9v6"/>',
+  bell:'<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2h-14zM10.2 20.5h3.6"/>', shield:'<path d="M12 3.5 19 6v5.5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z"/><path d="M12 8.5v4.5M12 16v.2"/>',
+  check:'<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12.3 2.4 2.4 4.6-4.9"/>', q:'<circle cx="12" cy="12" r="8.5"/><path d="M9.7 9.6a2.4 2.4 0 1 1 3.3 2.2c-.6.3-1 .8-1 1.4v.4M12 16.4v.2"/>',
+  moon:'<path d="M19 14.6A7.6 7.6 0 1 1 9.4 5a6 6 0 0 0 9.6 9.6z"/>', seat:'<circle cx="12" cy="8.5" r="3.4" stroke-dasharray="2.2 2.2"/><path d="M5.5 19.5a6.5 6.5 0 0 1 13 0" stroke-dasharray="2.2 2.2"/>',
+  commit:'<circle cx="12" cy="12" r="3.3"/><path d="M3.5 12h5.2M15.3 12h5.2"/>', clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  star:'<path d="m12 4 2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>', box:'<path d="M4 7h16v3.5H4zM5.5 10.5v8.5h13v-8.5M10 14h4"/>',
+  plug:'<path d="M9 3.5v4M15 3.5v4M7 7.5h10v3a5 5 0 0 1-10 0zM12 15.5v5"/>', warn:'<path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2v.1"/>',
+  later:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12h4"/>', sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>',
+  folder:'<path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>', full:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', home:'<path d="M4 11 12 4l8 7M6.5 9.5V20h11V9.5"/>'};
+const g = k => `<svg class="g" viewBox="0 0 24 24" aria-hidden="true">${GL[k]}</svg>`;
+const VG = {burning:"flame", stuck:"pause", waiting:"bell", risk:"shield", well:"check", unknown:"q", idle:"moon", unstaffed:"seat", parked:"box"};
+const VC = {burning:"#ff453a", stuck:"#ff9f0a", waiting:"#ffd60a", risk:"#ff375f", well:"#30d158", unknown:"#8e8ef0", idle:"#8e8e93", unstaffed:"#5a5a5f", parked:"#8e8e93"};
+const VW = {burning:"Burning", stuck:"Stuck", waiting:"Waiting", risk:"At risk", well:"Doing well", unknown:"Too new", idle:"Idle", unstaffed:"No one on it", parked:"Parked"};
+const MEAN = {burning:"Effort going in, nothing landing", stuck:"Cut off, or a bot run failed", waiting:"Something needs your answer", risk:"Work could be lost", well:"Landing work this week", unknown:"Too little to judge yet", unstaffed:"No chat or bot yet", idle:"Not touched for a week", parked:"Hidden from the board"};
+const ACT = {burning:"Look at the chat", stuck:"Resume or close it", waiting:"Answer it", risk:"Fix the setup", unstaffed:"Give it a bot", idle:"Park or wake it", unknown:"Check again next week", well:"Keep going", parked:"Unpark when ready"};
+const AGAINST = {burning:"Long chats with nothing committed are normal while chasing a hard bug.", stuck:"It may be finished, and the chat just stopped without saying so.", waiting:"The question may already be answered somewhere the app can't see, like a call or another chat.", risk:"The check reads the folder, not your plans. It may be on purpose.", well:"Commits count, not what they do. Busy is not the same as closer to done.", unknown:"There is not enough history yet. Give it a week.", idle:"Quiet can be on purpose: finished, or waiting on someone else.", unstaffed:"Some folders are archives and never need a chat.", parked:"Parked by you. Nothing on disk was changed."};
+const ORDER = ["burning", "stuck", "risk", "waiting", "well", "unknown", "unstaffed", "idle"];
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ini = n => { const w = String(n).replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/); const s = w.length > 1 ? w[0][0]+w[1][0] : (w[0] || "?").slice(0, 2); return s.charAt(0).toUpperCase()+s.slice(1); };
+const ic = (name, v, cls = "") => `<span class="ic ${cls}" style="--c:${VC[v] || "#5a5a5f"}">${esc(ini(name || "?"))}</span>`;
+const two = n => String(n).padStart(2, "0"), hhmm = t => { const d = t ? new Date(t) : new Date(); return two(d.getHours())+":"+two(d.getMinutes()); };
+const ago = t => { const m = Math.max(0, Math.round((Date.now()-t)/60000)); return m < 60 ? m+" min" : m < 48*60 ? Math.round(m/60)+" h" : Math.round(m/1440)+" d"; };
+const agoShort = t => ago(t).replace(" min", "m").replace(" h", "h").replace(" d", "d");
+const ring = (r, f, col, w) => { const C = +(2*Math.PI*r).toFixed(1), o = +(C*(1-Math.max(0, Math.min(1, f || 0)))).toFixed(1); return `<circle r="${r}" fill="none" stroke="${col}" stroke-opacity=".18" stroke-width="${w}"/><circle class="arc" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${C}" style="stroke-dashoffset:${o}" transform="rotate(-90)"/>`; };
+const wave = col => `<span class="wave" style="--w:${col}">${"<i></i>".repeat(5)}</span>`;
+const star = p => p && p.focus ? `<span class="fs" title="In focus">${g("star")}</span>` : "";
+
+let currentProject = "", B = null, okAt = 0, lost = false, undoFn = null, toastT = 0, sheetFn = null;
+const proj = n => B && B.projects.find(p => p.name.toLowerCase() === String(n || "").toLowerCase());
+const vOf = n => { const p = proj(n); return p ? (p.parked ? "parked" : p.v) : "unknown"; };
+
+async function api(method, url, body){ const r = await fetch(url, {method, headers:Object.assign({"Content-Type":"application/json"}, method === "GET" ? {} : {"X-2B":"1"}), body:body ? JSON.stringify(body) : undefined}); const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || "Second Brain said no ("+r.status+")."); return j; }
+async function load(){ try{ B = await api("GET", "/api/board"); okAt = Date.now(); lost = false; }catch(e){ lost = true; } render(); if(sheetFn && !$("#sheet").hidden) sheetFn(); }
+
+/* ---------- the screen */
+function header(){ const w = document.body.classList.contains("wall"), facts = B && B.factsAt;
+  const fr = lost ? `<span class="fresh ls">${g("plug")}No contact since ${okAt ? hhmm(okAt) : "the page opened"}</span>` : !B ? `<span class="fresh">Reading your folders…</span>` : !facts ? `<span class="fresh">${g("folder")}Checking project folders…</span>` : Date.now()-facts > 30*60000 ? `<span class="fresh st">${g("clock")}Folder check from ${hhmm(facts)}</span>` : `<span class="fresh"><i class="live-dot"></i>Updated ${hhmm(okAt)}</span>`;
+  return `<header><h1>Boardroom</h1><span class="sp"></span>${fr}<a class="hb home" href="/">${g("home")}Dump box</a><button class="hb wb" data-wall aria-pressed="${w}" title="${w ? "Leave 24-inch mode (Esc)" : "Fill the screen (F)"}">${w ? "× Exit" : g("full")+"24-inch mode"}</button></header>`+
+    (lost ? `<div class="bn ls">${g("plug")}<b>Second Brain is not answering.</b><span>What you see is from ${okAt ? hhmm(okAt) : "before"}. Buttons are off until it is back. Is start.cmd running?</span></div>` : ""); }
+function xw(glyph, col, val, of, word, sub){ return `<div class="xw"><div class="xwr glass"><svg viewBox="-50 -50 100 100">${ring(42, of ? val/of : val ? 1 : 0, col, 8)}</svg><span style="color:${col}">${g(glyph)}<b class="num">${val}</b></span></div><b>${word}</b><small>${sub}</small></div>`; }
+function render(){ const v = $("#view");
+  if(!B){ v.innerHTML = header()+(lost ? `<div class="big">${g("plug")}<h2>Second Brain is not answering</h2><p>Start it with start.cmd, then this page fills in by itself.</p></div>` : `<div class="xls">${[0, 1, 2].map(() => '<div class="sk"></div>').join("")}</div><div class="xcc" style="margin-top:20px">${[0, 1, 2, 3, 4, 5].map(() => '<div class="sk xt"></div>').join("")}</div>`); return; }
+  const P = B.projects, act = P.filter(p => !p.parked), G = {}; for(const p of act) (G[p.v] = G[p.v] || []).push(p);
+  if(!P.length && !B.floor.length && !B.door.length){ v.innerHTML = header()+`<div class="big">${g("folder")}<h2>No projects yet</h2><p>Every folder next to the app counts as a project:</p><p><code>${esc(B.base)}</code></p><p>Make a folder there, or start a Claude Code chat in one, and it shows up here within ten minutes.</p></div>`; return; }
+  const dim = lost ? " disabled" : "";
+  /* left: working now */
+  const F = B.floor, shown = F.slice(0, 4);
+  const pills = lost ? `<div class="none2 glass">${g("plug")}<span>Not known while Second Brain is off.</span></div>` : shown.length ? shown.map((f, k) => { const pv = vOf(f.project);
+    return `<div class="xp glass"><button class="xpm" data-floor="${k}">${ic(f.project, pv, RM ? "" : "breathe")}<span class="pt"><b>${esc(f.project || "No project")}${star(proj(f.project))}<em class="kind">${g(f.kind === "bot" ? "bot" : "chat")}${f.kind}</em></b><small>${f.quiet ? `<span class="xwarn">No output ${f.quiet} min · </span>` : ""}${esc(f.what)}</small></span></button>${f.quiet ? `<span class="xsig">${g("warn")}</span>` : `<span class="xsig">${wave(f.kind === "bot" ? "#64d2ff" : "#30d158")}</span>`}<span class="tmr num" title="Since your last message">${f.min} min</span></div>`; }).join("")+(F.length > 4 ? `<button class="xmore" data-floorall>+${F.length-4} more working</button>` : "") : `<div class="none2 glass">${g("moon")}<span>Nothing is working right now.</span></div>`;
+  const quiet = B.quiet.length ? `<div class="xq">${g("moon")}<span>Gone quiet</span>${B.quiet.map(q => `<button data-p="${esc(q.project)}" title="${esc(q.what)}">${ic(q.project, vOf(q.project))}<b>${esc(q.project || "?")}</b><em>${esc(q.ago)}</em></button>`).join("")}</div>` : "";
+  const left = `<div class="xcol"><div class="xch" style="color:var(--green)">${g("chat")}<span>Working now</span><b class="num">${lost ? "?" : F.length}</b><small>chats and bots, this minute</small></div>${pills}${quiet}</div>`;
+  /* centre: clock and this week */
+  const W = B.week, d = new Date(), date = d.toLocaleDateString("en-GB", {weekday:"short"})+" "+d.getDate()+" "+d.toLocaleDateString("en-GB", {month:"short"}), hr = d.getHours();
+  const clock = `<div class="xclk"><div class="dt">${g(hr >= 6 && hr < 19 ? "sun" : "moon")}<span>${date}</span></div><div class="xtm num" data-now>${hhmm()}</div><div class="xws">${xw("chat", "#ff375f", W.turns, W.turnsLast, "chat turns", "last week "+W.turnsLast)}${xw("commit", "#30d158", W.landed, W.landedLast, "landed", "last week "+W.landedLast)}${xw("chat", "#64d2ff", W.chats, W.chatsLast, "chats", "last week "+W.chatsLast)}${xw("bot", "#bf5af2", W.runs, W.cap, "bot runs", "of "+W.cap+" this week")}</div><p class="xcap">Since Monday · a full ring matches last week</p></div>`;
+  /* right: waiting on you */
+  const D = B.door, kindW = k => k === "bot" ? "bot offer" : k === "cut" ? "cut off" : "question", kindG = k => k === "bot" ? "bot" : k === "cut" ? "pause" : "bell";
+  const nots = D.slice(0, 3).map((x, k) => { const old = Date.now()-x.since >= 3*864e5;
+    return `<div class="xn glass${k === 0 ? " first" : ""}"><button class="xnm" data-door="${k}">${ic(x.project, vOf(x.project))}<span class="pt"><b>${esc(x.project || "No project")}${star(proj(x.project))}<em class="kind">${g(kindG(x.kind))}${kindW(x.kind)}</em></b><small>${esc(x.q)}</small></span><span class="age num${old ? " old" : ""}">${agoShort(x.since)}</span></button>${k === 0 ? `<span class="acts"><button class="mini pri" data-door="0"${dim}>${x.kind === "bot" ? "Look" : "Answer"}</button><button class="mini" data-notyet="${esc(x.key)}"${dim}>Not yet</button></span>` : ""}</div>`; }).join("");
+  const more = D.length > 3 ? `<button class="xmore" data-doorall>+${D.length-3} more: ${D.slice(3, 7).map(x => esc(x.project || "?")+" "+agoShort(x.since)).join(", ")}${D.length > 7 ? "…" : ""}</button>` : "";
+  const right = `<div class="xcol"><div class="xch" style="color:var(--yellow)">${g("bell")}<span>Waiting on you</span><b class="num">${D.length}</b><small>oldest first · <i class="rd"></i> 3 days or more</small></div>${D.length ? nots+more : `<div class="none2 glass">${g("check")}<span>Nothing is waiting on you.</span></div>`}</div>`;
+  /* the tiles */
+  const lands = p => p.lands, work = p => p.work;
+  const rowP = p => `<button class="xr" data-p="${esc(p.name)}">${ic(p.name, p.v)}<span class="pt"><b>${esc(p.name)}${star(p)}${p.door ? `<em class="kind dk">${g("bell")}at your door</em>` : ""}</b><small>${esc(p.why)}</small></span><span class="pn num">${work(p)}<i>→</i><span class="${lands(p) ? "ok" : "no"}">${lands(p)}</span></span></button>`;
+  const hot = (v, max) => { const ps = G[v] || []; return `<div class="xt ${ps.length ? "hot" : "calm"}" style="--c:${VC[v]}"><button class="xth" data-grp="${v}"><span class="ccg">${g(VG[v])}</span><span class="xtt"><b><span class="num">${ps.length}</span> ${VW[v]}</b><small>${MEAN[v]} · <em>${ACT[v]}</em></small></span><span class="vr">work → landed</span></button>${ps.slice(0, max).map(rowP).join("")}${ps.length > max ? `<button class="more2" data-grp="${v}">+${ps.length-max} more</button>` : ps.length ? "" : `<p class="none">None right now</p>`}</div>`; };
+  const well = G.well || [], mx = Math.max(1, ...well.map(lands));
+  const wt = `<div class="xt" style="--c:${VC.well}"><button class="xth" data-grp="well"><span class="ccg">${g("check")}</span><span class="xtt"><b><span class="num">${well.length}</span> Doing well</b><small>${MEAN.well} · ring = what landed</small></span></button>${well.length ? `<div class="xri">${well.slice(0, 8).map(p => `<button data-p="${esc(p.name)}" title="${esc(p.why)}"><span class="wri"><svg viewBox="-40 -40 80 80">${ring(34, lands(p)/mx, "#30d158", 7)}</svg><em>${esc(ini(p.name))}</em></span><b>${esc(p.name)}${star(p)}</b><small>${lands(p)} landed</small></button>`).join("")}</div>${well.length > 8 ? `<button class="more2" data-grp="well">+${well.length-8} more</button>` : ""}` : `<p class="none">Nothing landed yet this week</p>`}</div>`;
+  const sl = `<button class="xt xsl" data-bots><span class="slf" style="height:${W.cap ? Math.min(100, W.runs/W.cap*100) : 0}%"></span><span class="xslt"><b class="num">${W.runs}<i> of ${W.cap}</i></b><small>bot runs this week</small><small>${W.capDay} a day, shared</small></span><span class="xslb">${g("later")}${W.paused ? "Bots are paused" : B.next.projects.length ? "Next "+esc(B.next.label)+": "+B.next.projects.map(esc).join(", ") : "No project has bots on"}</span></button>`;
+  const dm = Math.max(1, ...B.days.map(x => x.landed || 0));
+  const ld = `<div class="xt xld"><div class="xth2">${g("commit")}<b>Landed per day</b></div><div class="xbars">${B.days.map(x => `<div class="${x.today ? "td" : ""}${x.landed === null ? " fut" : ""}" title="Commits and finished chats"><em class="num">${x.landed === null ? "" : x.landed}</em><i style="height:${x.landed === null ? 4 : x.landed/dm*100}%"></i><small>${x.today ? "Today" : x.day}</small></div>`).join("")}</div></div>`;
+  const sm = (v, sub) => { const ps = v === "parked" ? P.filter(p => p.parked) : G[v] || []; return `<div class="xs" style="--c:${VC[v]}"><button class="xsh" data-grp="${v}"><span class="ccg">${g(VG[v])}</span><b class="num">${ps.length}</b><span class="xst"><b>${VW[v]}</b><small>${sub}</small></span></button><div class="xsn">${ps.slice(0, 4).map(p => `<button data-p="${esc(p.name)}">${esc(p.name)}</button>`).join("")}${ps.length > 4 ? `<button data-grp="${v}">+${ps.length-4}</button>` : ""}</div></div>`; };
+  const smalls = `<div class="xt xsm">${sm("unknown", "too little to judge")}${sm("unstaffed", "no chat or bot yet")}${sm("idle", "nothing for a week")}${sm("parked", "hidden, nothing changed")}</div>`;
+  const nW = (G.waiting || []).length;
+  const rvh = `<div class="xrh">${g("check")}<b>Every project</b><span class="num">${act.length}</span><small>worst first</small><span class="sp"></span>${nW ? `<small>${g("bell")}${nW} more waiting on you: ${G.waiting.slice(0, 4).map(p => esc(p.name)).join(", ")}</small>` : ""}<small>${g("star")} = in focus</small></div>`;
+  v.innerHTML = header()+`<div class="xls">${left}${clock}${right}</div>${rvh}<div class="xcc">${hot("burning", 3)}${hot("stuck", 3)}${hot("risk", 3)}${wt}${sl}${ld}${smalls}</div>`; }
+
+/* ---------- the sheets */
+function open(fn){ sheetFn = fn; fn(); $("#sheet").hidden = false; $("#scrim").hidden = false; const x = $("#sheet .x"); if(x) x.focus(); }
+function close(){ sheetFn = null; $("#sheet").hidden = true; $("#scrim").hidden = true; }
+const top = (icon, title, sub) => `<div class="top">${icon}<div><h2>${title}</h2>${sub || ""}</div><button class="x" data-close aria-label="Close">×</button></div>`;
+function projectSheet(name){ const p = proj(name); if(!p){ close(); return; } currentProject = p.name; const v = p.parked ? "parked" : p.v, off = lost ? " disabled" : "";
+  const mine = B.door.filter(x => (x.project || "").toLowerCase() === p.name.toLowerCase());
+  const lines = [p.checked ? (p.git ? `<li class="ok">${g("check")}Git is on${p.remote ? ", with a remote copy" : ""}</li>` : `<li class="bad">${g("warn")}No git in this folder</li>`) : `<li>${g("clock")}Folder not checked yet</li>`, p.checked && p.git && !p.remote ? `<li class="bad">${g("warn")}No remote: the code lives only on this PC</li>` : "", p.dirty ? `<li${p.v === "risk" ? ' class="bad"' : ""}>${g("commit")}${p.dirty} uncommitted change${p.dirty === 1 ? "" : "s"}</li>` : "", `<li>${g("commit")}Last commit: ${esc(p.lastLabel)}</li>`, `<li>${g("chat")}${p.chats} chat${p.chats === 1 ? "" : "s"} in Claude Code</li>`].join("");
+  const runsSel = `<select id="runsSel" aria-label="Bot runs a day for this project"${off}><option value="">Bot runs: shared (default)</option>${[0, 1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${p.runsDay === n ? " selected" : ""}>${n === 0 ? "No bot runs" : "Up to "+n+" a day"}</option>`).join("")}</select>`;
+  $("#sheet").innerHTML = top(ic(p.name, v), esc(p.name)+star(p), `<span class="vs" style="--c:${VC[v]}">${g(VG[v])}${VW[v]}</span>`)+
+    `<p class="why">${esc(p.why)}</p><p class="against">The case against: ${esc(AGAINST[v])}</p>`+
+    `<div class="facts"><div><b class="num">${p.turns}</b><small>chat turns this week (last ${p.turnsLast})</small></div><div><b class="num">${p.runs}</b><small>bot runs this week (last ${p.runsLast})</small></div><div><b class="num">${p.lands}</b><small>landed: ${p.commits} commit${p.commits === 1 ? "" : "s"}, ${p.done} finished</small></div></div>`+
+    `<ul class="lines">${lines}</ul>`+
+    (mine.length ? `<h3>Waiting on you</h3><div class="plist">${mine.map(x => `<button class="xr" data-doorkey="${esc(x.key)}">${ic(x.project, v)}<span class="pt"><b>${esc(x.title || x.project)}</b><small>${esc(x.q)}</small></span><span class="pn">${agoShort(x.since)}</span></button>`).join("")}</div>` : "")+
+    `<h3>Your choices · each one can be undone</h3><div class="acts2"><button class="mini${p.focus ? " pri" : ""}" data-set="focus" data-val="${!p.focus}"${off}>${g("star")} ${p.focus ? "In focus" : "Focus on this"}</button>${runsSel}<button class="mini" data-set="parked" data-val="${!p.parked}"${off}>${g("box")} ${p.parked ? "Unpark" : "Park"}</button></div>`+
+    `<p class="note">Focus puts it first for bot runs and the morning plan. Park hides it here and stops its bot runs. Nothing in the folder is changed, moved or deleted.</p>`;
+  const sel = $("#runsSel"); if(sel) sel.onchange = () => setP(p.name, {runs:sel.value === "" ? null : +sel.value}); }
+function doorSheet(key){ const x = B.door.find(d => d.key === key); if(!x){ close(); toast("That one is no longer waiting."); return; } const v = vOf(x.project), off = lost ? " disabled" : "", chat = key.startsWith("c:");
+  const kind = x.kind === "bot" ? "A bot offer" : x.kind === "cut" ? "Cut off mid-work" : chat ? "A chat asked you" : "A bot needs you";
+  let body = `<p class="q">${esc(x.q)}</p>`+(x.title && x.title !== x.q ? `<p class="note">${chat ? "Chat" : "Task"}: ${esc(x.title)}</p>` : "")+(x.next ? `<p class="note">Next step it planned: ${esc(x.next)}</p>` : "")+(x.summary ? `<h3>What the bot said</h3><div class="sum">${esc(x.summary)}</div>` : "");
+  if(chat){ body += `<h3>Answer it in the chat</h3><p class="note">The Boardroom can't type into a chat for you yet. Open it on this PC: paste this into PowerShell.</p><div class="cmd"><code id="cmdT">${esc(x.reopen)}</code><button class="mini" data-copy${x.reopen ? "" : " disabled"}>Copy</button></div>`;
+    body += `<h3>Or</h3><div class="acts2"><button class="mini" data-notyet="${esc(x.key)}"${off}>${g("later")} Not yet (1 day)</button><button class="mini" data-chatdone="${esc(key.slice(2))}"${off}>${g("check")} Done with this chat</button></div><p class="note">Not yet hides it until tomorrow. Done with this chat stops the reminders about it. Both can be undone.</p>`; }
+  else if(x.kind === "bot") body += `<h3>Your call</h3><div class="acts2"><button class="mini pri" data-decide="${esc(x.job)}" data-yes="1"${off}>${g("bot")} Run it</button><button class="mini" data-decide="${esc(x.job)}" data-yes=""${off}>Not this one</button><button class="mini" data-notyet="${esc(x.key)}"${off}>${g("later")} Not yet</button></div><p class="note">A bot works on its own branch with file tools only. Nothing is merged or pushed.</p>`;
+  else body += `<h3>Your call</h3><p class="note">Answer by giving it a new task from the phone (/do ${esc(x.project)}: …) or the Bots panel on the dump box.</p><div class="acts2"><a class="mini" href="/#bots">Open the Bots panel</a><button class="mini" data-notyet="${esc(x.key)}"${off}>${g("later")} Not yet</button></div>`;
+  $("#sheet").innerHTML = top(ic(x.project, v), esc(x.project || "No project"), `<span class="vs" style="--c:${VC[v]}">${g(x.kind === "bot" ? "bot" : x.kind === "cut" ? "pause" : "bell")}${kind} · ${ago(x.since)} ago</span>`)+body; }
+function listSheet(title, sub, rows){ $("#sheet").innerHTML = top("", title, sub)+`<div class="plist">${rows || `<p class="none">Nothing here.</p>`}</div>`; }
+function groupSheet(v){ const ps = B.projects.filter(p => v === "parked" ? p.parked : !p.parked && p.v === v);
+  listSheet(`<span class="vs" style="--c:${VC[v]}">${g(VG[v])}${VW[v]}</span> · ${ps.length}`, `<p class="note">${MEAN[v]}. ${ACT[v]}.</p>`, ps.map(p => `<button class="xr" data-p="${esc(p.name)}">${ic(p.name, v)}<span class="pt"><b>${esc(p.name)}${star(p)}</b><small>${esc(p.why)}</small></span><span class="pn num">${p.work}<i>→</i><span class="${p.lands ? "ok" : "no"}">${p.lands}</span></span></button>`).join("")); }
+function floorSheet(k){ const f = B.floor[k]; if(!f){ close(); return; } const v = vOf(f.project);
+  $("#sheet").innerHTML = top(ic(f.project, v), esc(f.project || "No project"), `<span class="vs" style="--c:${VC.well}">${g(f.kind === "bot" ? "bot" : "chat")}${f.kind === "bot" ? "A bot" : "A chat"} working · ${f.min} min</span>`)+`<p class="q">${esc(f.what)}</p>`+(f.quiet ? `<p class="note" style="color:var(--orange)">No new output for ${f.quiet} minutes. It may be on a long step, or waiting for a yes in its window.</p>` : "")+(f.reopen ? `<h3>Look at it</h3><div class="cmd"><code id="cmdT">${esc(f.reopen)}</code><button class="mini" data-copy>Copy</button></div><p class="note">If the chat window is open on this PC, look there first. This command opens it in a new window.</p>` : "")+(f.project && proj(f.project) ? `<h3>Project</h3><button class="xr" data-p="${esc(f.project)}">${ic(f.project, v)}<span class="pt"><b>${esc(f.project)}</b><small>${esc(proj(f.project).why)}</small></span></button>` : ""); }
+
+/* ---------- actions, each with Undo */
+function toast(s, undo){ const t = $("#toast"); undoFn = undo || null; t.innerHTML = `<span>${esc(s)}</span>`+(undo ? `<button data-undo>Undo</button>` : ""); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; undoFn = null; }, undo ? 9000 : 3500); }
+async function post(url, body){ try{ const r = await api("POST", url, body); if(r.board) B = r.board; else await load(); render(); if(sheetFn && !$("#sheet").hidden) sheetFn(); return r; }catch(e){ toast(e.message); return null; } }
+const words = (name, set) => set.parked !== undefined ? (set.parked ? name+" is parked. Nothing on disk was changed." : name+" is back on the board.") : set.focus !== undefined ? (set.focus ? name+" is in focus." : name+" is out of focus.") : set.runs === null ? name+" shares the bot runs again." : set.runs === 0 ? "No bot runs for "+name+"." : name+": up to "+set.runs+" bot run"+(set.runs === 1 ? "" : "s")+" a day.";
+async function setP(name, set){ const r = await post("/api/board", {project:name, set}); if(r) toast(words(name, set), () => post("/api/board", r.undo)); }
+async function notYet(key){ const r = await post("/api/board", {key, until:Date.now()+864e5}); if(r){ toast("Hidden until this time tomorrow.", () => post("/api/board", r.undo)); if(sheetFn) close(); } }
+async function chatDone(id){ const r = await post("/api/chats", {id, act:"dead"}); if(r){ await load(); toast("Done. No more reminders about that chat.", async () => { await post("/api/chats", {id, act:"alive"}); await load(); }); close(); } }
+async function decide(id, yes){ const r = await post("/api/bots/decide", {id, yes}); if(r){ await load(); toast(yes ? "The bot will run it. Watch for it under Working now." : "Skipped. The bot won't run it."); close(); } }
+async function copy(){ const t = $("#cmdT"); if(!t) return; try{ await navigator.clipboard.writeText(t.textContent); toast("Copied. Paste it into PowerShell."); }catch(e){ const r = document.createRange(); r.selectNodeContents(t); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Selected. Press Ctrl+C to copy."); } }
+
+document.addEventListener("click", e => { const t = e.target.closest("button,a,#scrim"); if(!t) return;
+  if(t.id === "scrim" || t.hasAttribute("data-close")) return close();
+  if(t.hasAttribute("data-undo")){ const f = undoFn; undoFn = null; $("#toast").hidden = true; if(f) f(); return; }
+  if(t.hasAttribute("data-wall")) return wall(!document.body.classList.contains("wall"));
+  if(!B) return;
+  const d = t.dataset;
+  if(d.p !== undefined) return open(() => projectSheet(d.p));
+  if(d.door !== undefined){ const x = B.door[+d.door]; if(x) open(() => doorSheet(x.key)); return; }
+  if(d.doorkey !== undefined) return open(() => doorSheet(d.doorkey));
+  if(d.floor !== undefined) return open(() => floorSheet(+d.floor));
+  if(d.grp !== undefined) return open(() => groupSheet(d.grp));
+  if(t.hasAttribute("data-doorall")) return open(() => listSheet(`${g("bell")} Waiting on you · ${B.door.length}`, `<p class="note">Oldest first.</p>`, B.door.map(x => `<button class="xr" data-doorkey="${esc(x.key)}">${ic(x.project, vOf(x.project))}<span class="pt"><b>${esc(x.project || "No project")}</b><small>${esc(x.q)}</small></span><span class="pn">${agoShort(x.since)}</span></button>`).join("")));
+  if(t.hasAttribute("data-floorall")) return open(() => listSheet(`${g("chat")} Working now · ${B.floor.length}`, "", B.floor.map((f, k) => `<button class="xr" data-floor="${k}">${ic(f.project, vOf(f.project))}<span class="pt"><b>${esc(f.project || "No project")} · ${f.kind}</b><small>${esc(f.what)}</small></span><span class="pn">${f.min} min</span></button>`).join("")));
+  if(t.hasAttribute("data-bots")) return open(() => listSheet(`${g("bot")} Bot runs`, `<p class="note">${B.week.capDay} a day, shared by every project with bots on. ${B.week.ranToday} ran today${B.week.paused ? ", and the bots are paused" : ""}. Change a project's share on its card. The bots themselves are set up in the Bots panel on the dump box.</p>`, B.projects.filter(p => p.runs || p.runsLast || p.runsDay !== null).map(p => `<button class="xr" data-p="${esc(p.name)}">${ic(p.name, p.parked ? "parked" : p.v)}<span class="pt"><b>${esc(p.name)}${star(p)}</b><small>${p.runs} this week, ${p.runsLast} last week${p.runsDay !== null ? " · up to "+p.runsDay+" a day" : ""}</small></span></button>`).join("")+`<p class="note"><a href="/#bots">Open the Bots panel</a></p>`));
+  if(d.set !== undefined && currentProject) return setP(currentProject, {[d.set]:d.val === "true"});
+  if(d.notyet !== undefined) return notYet(d.notyet);
+  if(d.chatdone !== undefined) return chatDone(d.chatdone);
+  if(d.decide !== undefined) return decide(d.decide, !!d.yes);
+  if(t.hasAttribute("data-copy")) return copy(); });
+document.addEventListener("keydown", e => { if(e.target.closest("input,textarea,select")) return;
+  if(e.key === "Escape"){ if(!$("#sheet").hidden) return close(); if(document.body.classList.contains("wall") && !document.fullscreenElement) return wall(false); }
+  if((e.key === "f" || e.key === "F") && !e.ctrlKey && !e.metaKey && !e.altKey) wall(!document.body.classList.contains("wall")); });
+
+/* ---------- 24-inch mode: the whole screen, for a monitor that stays on */
+let idleT = 0, shiftT = 0;
+function wall(on){ document.body.classList.toggle("wall", on); try{ localStorage.setItem("2b-wall", on ? "1" : ""); }catch(e){} render();
+  if(on){ const el = document.documentElement, go = el.requestFullscreen ? el.requestFullscreen() : null; if(go && go.catch) go.catch(() => toast("Press F11 for full screen.")); else if(!go) toast("Press F11 for full screen.");
+    clearInterval(shiftT); shiftT = setInterval(() => { if(!RM) document.body.style.setProperty("--shift", Math.round(Math.random()*6-3)+"px "+Math.round(Math.random()*6-3)+"px"); }, 180000); }
+  else { clearInterval(shiftT); document.body.style.removeProperty("--shift"); document.body.classList.remove("idle"); if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); } }
+document.addEventListener("fullscreenchange", () => { if(!document.fullscreenElement && document.body.classList.contains("wall")) wall(false); });
+document.addEventListener("mousemove", () => { document.body.classList.remove("idle"); clearTimeout(idleT); if(document.body.classList.contains("wall")) idleT = setTimeout(() => document.body.classList.add("idle"), 4000); });
+try{ if(localStorage.getItem("2b-wall")) document.body.classList.add("wall"); }catch(e){}
+
+/* ---------- the sky: slow colour clouds tinted by the hour, still under reduced motion */
+(function sky(){ const c = document.createElement("canvas"); c.id = "sky"; document.body.prepend(c); const x = c.getContext("2d"), HR = new Date().getHours(); let W, H, last = 0;
+  const TINT = HR < 5 || HR >= 22 ? [[50,70,210],[120,60,210],[20,120,160]] : HR < 12 ? [[255,140,70],[70,140,255],[255,80,130]] : HR < 18 ? [[50,130,255],[64,224,192],[130,90,255]] : [[255,80,110],[140,70,240],[255,150,60]];
+  const dots = Array.from({length:220}, () => ({x:Math.random(), y:Math.random(), r:Math.random()*1.3+.3, v:Math.random()*.00025+.00006, t:Math.random()*6.3}));
+  const size = () => { W = c.width = Math.ceil(innerWidth/2); H = c.height = Math.ceil(innerHeight/2); }; size(); addEventListener("resize", size);
+  const draw = t => { x.clearRect(0, 0, W, H); const k = t/1000;
+    TINT.forEach((col, i) => { const cx = W*(.25+.5*(.5+.5*Math.sin(k*.05+i*2.1))), cy = H*(.2+.6*(.5+.5*Math.cos(k*.04+i*1.7))), r = Math.max(W, H)*(.42+.06*Math.sin(k*.09+i)); const gr = x.createRadialGradient(cx, cy, 0, cx, cy, r); gr.addColorStop(0, `rgba(${col},.13)`); gr.addColorStop(1, `rgba(${col},0)`); x.fillStyle = gr; x.fillRect(0, 0, W, H); });
+    for(const d of dots){ d.y -= d.v; if(d.y < -.02){ d.y = 1.02; d.x = Math.random(); } x.fillStyle = `rgba(220,230,255,${.28+.28*Math.sin(k*1.3+d.t)})`; x.beginPath(); x.arc(d.x*W+Math.sin(k*.2+d.t)*6, d.y*H, d.r, 0, 6.3); x.fill(); } };
+  const loop = t => { requestAnimationFrame(loop); if(document.hidden || t-last < 66) return; last = t; draw(t); };
+  RM ? draw(0) : requestAnimationFrame(loop); })();
+
+/* ---------- keep it current: data every 30 s while the page is visible, the clock every 10 s */
+render(); load();
+setInterval(() => { if(!document.hidden) load(); }, 30000);
+document.addEventListener("visibilitychange", () => { if(!document.hidden && Date.now()-okAt > 30000) load(); });
+setInterval(() => { const n = document.querySelector("[data-now]"); if(n) n.textContent = hhmm(); }, 10000);
+}
+</script>
+</body>
+</html>
