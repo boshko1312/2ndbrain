@@ -34,10 +34,18 @@ and keeps their projects moving with unattended Claude Code runs.
 - `app/board.js` + `app/public/board.html`: the Boardroom at `/board`. Every project, chat and bot on one
   screen, judged by plain rules (no model calls). Reads project folders with read-only git; Focus, Park,
   bot runs a day and "Not yet" are `board` events in the log, each with Undo. `/board` on the phone.
-- `app/public/shell.html`: the side menu and colours every page shares (Capture, Promises, Boardroom, Field, Chats,
-  Bots, Settings; a bottom bar on a phone). The server puts it where a page says `<!--shell-->`.
+- `app/life.js` + `app/public/day.html`: the person's day at `/day` (`#today`, `#calendar`, `#health`). A plan of
+  time blocks drawn from their usual day plus dated events, with buffers; done/partly/skipped per block; "re-plan from
+  now" only moves blocks later and lets buffers and free time give way. Dates and birthdays (one-off, weekly, monthly,
+  yearly) read from plain words; morning and evening routines; supplements with ticks and a forgiving streak (never dose
+  advice); a gym log (sets, reps, weight) with last time, best and next-time numbers. Plain code, no model calls.
+  Phone messages on a timer: the morning plan at wake time, the evening shutdown and tomorrow's plan, supplement times,
+  an hour before timed dates, and a ping at each block's start once the day's plan is saved.
+- `app/public/shell.html`: the side menu and colours every page shares (Today, Capture, Promises, Calendar, Health,
+  Boardroom, Field, Chats, Bots, the person's own app links, Settings; a bottom bar on a phone). The server puts it where a page says `<!--shell-->`.
 - `app/public/index.html`: the local page, one view per menu item: Capture (dump box and feed, promises beside it on
-  a wide screen), Promises, Chats, Bots, Settings (Sorting, drop folder, Grok, Phone). The address ends in `#promises` etc.
+  a wide screen), Promises, Chats, Bots, Settings (Your apps, AI connections, Sorting, drop folder, Grok, Phone).
+  "Your apps" are plain links (name and http(s) address, kept in `settings.json`) that open the person's other apps. The address ends in `#promises` etc.
 - `app/field/`: the particle view. Served at `/field` with the real record; `node app/build-demo.js`
   rebuilds the example-data demo in `artifacts/second-brain-os.html`.
 - `start.cmd`, `stop.cmd`, `autostart-on.cmd`, `autostart-off.cmd`: Windows launchers.
@@ -45,8 +53,10 @@ and keeps their projects moving with unattended Claude Code runs.
 ## Where data lives
 
 The record is a folder next to the repository (`../2ndbrain-record`, or `--dir`), never inside it:
-`log/YYYY-MM.jsonl` (append-only events: add, edit, delete, board, promise, badday), `files/` (attachments),
-`settings.json` (bot token, switches), `jobs.json`, `chats.json`, `usage.json` (Claude calls and tokens per day), `ai.json` and `bin/` (AI connections),
+`log/YYYY-MM.jsonl` (append-only events: add, edit, delete, board, promise, badday, and date, day, tick, gym
+for the day planner), `files/` (attachments),
+`settings.json` (bot token, switches, app links), `life.json` (usual day, routines, supplements, reminder times and
+which reminders went out today), `jobs.json`, `chats.json`, `usage.json` (Claude calls and tokens per day), `ai.json` and `bin/` (AI connections),
 `drop/` and `drop.json`, `grok/` (Grok's empty working folder). Project folders sit beside the app in the same parent
 folder; each sub-folder there counts as a project.
 
@@ -79,6 +89,8 @@ folder; each sub-folder there counts as a project.
   `Area:` / `Tags:` lines is filed by that header with no model call.
 - Voice: local `faster-whisper`, no model service.
 - The daily brief, `/promises`, `/find`, `/status`, `/chats`, `/badday`, reminders: plain code, no model.
+- The day planner, calendar, routines, supplements and gym (`/today`, `/tomorrow`, `/replan`, `/date`, `/dates`,
+  `/gym`, `/supps`, `/morning`, `/evening`): plain code, no model.
 
 ## Working on it
 

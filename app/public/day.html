@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Today · Second Brain</title>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{color-scheme:dark}
+body{margin:0;background:#000;color:var(--ink);font:15px/1.45 var(--text);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:1240px;margin:0 auto;padding:26px max(28px,env(safe-area-inset-right,0px)) 80px max(28px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font:700 32px/1.1 var(--display);letter-spacing:-.02em;margin:0}
+.sub{font-size:13.5px;color:var(--ink-3);margin-top:5px}
+h2{font:600 13px var(--text);color:var(--ink-3);margin:18px 4px 8px}
+h2:first-child{margin-top:0}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:10px;background:var(--fill);font-weight:500;font-size:14px;color:var(--ink);text-decoration:none;white-space:nowrap}
+.btn:hover{background:rgba(120,120,128,.4)}.btn.pri{background:var(--accent);color:#000;font-weight:650}.btn.sm{padding:4px 10px;font-size:12.5px}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.card{background:var(--bg2);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
+@media (max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){main{padding:18px 16px 30px}h1{font-size:28px}}
+input[type=text],input[type=time],input[type=number],input[type=date],select,textarea{border:0;border-radius:9px;background:var(--bg3);padding:8px 10px;font-size:15px;min-width:0}
+textarea{width:100%;min-height:96px;resize:vertical;line-height:1.5}
+.muted{color:var(--ink-3)}.small{font-size:12.5px}
+.empty{color:var(--ink-3);font-size:14px;padding:6px 2px}
+#undo{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;gap:12px;align-items:center;padding:9px 16px;border-radius:999px;background:rgba(44,44,50,.97);border:.5px solid var(--hair);box-shadow:0 12px 40px rgba(0,0,0,.5);font-size:14px;max-width:calc(100% - 32px)}
+#undo button{color:var(--accent);font-weight:600}
+@media (max-width:760px){#undo{bottom:calc(74px + env(safe-area-inset-bottom,0px))}}
+#msg.bad{color:var(--bad)}
+/* kinds */
+.k-deep{--k:#40e0c0}.k-work{--k:#0a84ff}.k-admin{--k:#ff9f0a}.k-meet{--k:#5e5ce6}.k-gym{--k:#30d158}.k-routine{--k:#64d2ff}.k-personal{--k:#bf5af2}.k-family{--k:#ff375f}.k-event{--k:#ffd60a}.k-buffer{--k:#48484a}.k-free{--k:#3a3a3c}
+/* the day */
+.blocks{background:var(--bg2);border-radius:14px;overflow:hidden}
+.blk{display:grid;grid-template-columns:96px 4px minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:9px 12px;border-top:.5px solid var(--sep);min-height:48px}
+.blk:first-child{border-top:0}
+.blk .t{font-variant-numeric:tabular-nums;font-size:13.5px;color:var(--ink-2)}
+.blk .s{align-self:stretch;border-radius:2px;background:var(--k)}
+.blk .n{min-width:0}.blk .n b{display:block;font-weight:500;overflow-wrap:anywhere;cursor:pointer}.blk .n small{color:var(--ink-3);font-size:12px}
+.blk.buffer{min-height:30px;padding:4px 12px}.blk.buffer .n b{font-weight:400;color:var(--ink-3);font-size:13px}
+.blk.now{background:rgba(64,224,192,.09)}.blk.now .t{color:var(--accent);font-weight:600}
+.blk.done .n b{color:var(--ink-3);text-decoration:line-through}.blk.skip .n b,.blk.moved .n b{color:var(--ink-3)}
+.st{display:flex;gap:4px}
+.st button{width:32px;height:32px;border-radius:50%;background:var(--fill2);color:var(--ink-3);font-size:14px}
+.st button:hover{color:var(--ink)}.st button.on{background:var(--k);color:#000;font-weight:700}
+.edit{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:6px;align-items:center;grid-column:1/-1;padding:4px 0}
+.edit .bar{grid-column:1/-1}
+@media (max-width:620px){.blk{grid-template-columns:62px 4px minmax(0,1fr);row-gap:6px}.blk .st{grid-column:3}.edit{grid-template-columns:1fr 1fr}.edit input[type=text],.edit select{grid-column:1/-1}}
+.draft{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:rgba(255,214,10,.1);border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:14px}
+.mix{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:10px 0 6px;background:var(--bg3)}
+.mix i{background:var(--k)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--ink-2)}
+.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--k);margin-right:5px}
+.chk{display:flex;align-items:center;gap:10px;padding:6px 2px;font-size:14.5px;cursor:pointer;width:100%;text-align:left}
+.chk i{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink-3);display:grid;place-items:center;font-style:normal;font-size:12px}
+.chk.on{color:var(--ink-3)}.chk.on i{background:var(--accent);border-color:var(--accent);color:#000}
+.chk small{color:var(--ink-3);margin-left:auto;font-size:12px}
+.up{display:flex;gap:10px;padding:5px 2px;font-size:14px}.up small{flex:none;width:86px;color:var(--ink-3);font-size:12.5px;padding-top:1px}.up.bd{color:#ff8fb0}
+/* calendar */
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.grid .h{font-size:12px;color:var(--ink-3);text-align:center;padding:4px 0}
+.cell{min-height:86px;background:var(--bg2);border-radius:10px;padding:6px 7px;text-align:left;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.cell.out{opacity:.35}.cell.td{outline:1.5px solid var(--accent)}.cell.sel{background:var(--bg3)}
+.cell b{font-size:13px;font-weight:600}.cell span{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:4px;padding:0 4px;background:rgba(10,132,255,.25)}
+.cell span.birthday{background:rgba(255,55,95,.3)}.cell em{font-style:normal;font-size:10.5px;color:var(--green)}
+@media (max-width:760px){.cell{min-height:52px;padding:4px}.cell span{font-size:0;height:5px;padding:0}.grid .h{font-size:11px}}
+.drow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:7px 2px;border-top:.5px solid var(--sep);font-size:14px}
+.drow:first-child{border-top:0}.drow b{font-weight:500}.drow .sp{flex:1}
+.pv{font-size:13.5px;color:var(--ink-2);margin-top:8px;min-height:20px}
+/* health */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:600;font-size:12.5px;color:var(--ink-3);text-align:left;padding:4px 6px}
+td{padding:7px 6px;border-top:.5px solid var(--sep);vertical-align:top}
+.wrap{overflow-x:auto}
+.ed{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 70px auto;gap:6px;align-items:center;margin-bottom:6px}
+@media (max-width:620px){.ed{grid-template-columns:1fr 1fr}}
+.tp{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:6px;align-items:center;margin-bottom:6px}
+@media (max-width:620px){.tp{grid-template-columns:1fr 1fr}.tp input[type=text]{grid-column:1/-1}}
+.dw{display:flex;gap:4px;flex-wrap:wrap}.dw button{width:38px;height:32px;border-radius:8px;background:var(--fill2);font-size:12.5px;color:var(--ink-2)}.dw button.on{background:var(--accent);color:#000;font-weight:600}
+details>summary{cursor:pointer;color:var(--ink-2);font-size:14px;padding:4px 2px}
+.lbl{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--ink-3)}
+.row4{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:6px 0 10px}
+</style>
+</head>
+<body>
+<!--shell-->
+<main>
+  <header>
+    <div><h1 id="vt">Today</h1><div class="sub" id="vs"></div></div>
+    <div class="bar" id="hb"></div>
+  </header>
+  <p id="msg" class="small" role="status"></p>
+
+  <section id="v-today" hidden>
+    <div class="cols">
+      <div>
+        <div id="draft"></div>
+        <div class="blocks" id="blocks"></div>
+        <div class="bar" style="margin-top:10px"><button class="btn sm" id="addBlock" type="button">+ Add a block</button></div>
+        <div class="card" style="margin-top:14px"><div class="small muted" id="mixT"></div><div class="mix" id="mix"></div><div class="legend" id="legend"></div></div>
+        <details class="card" id="setup"><summary>My usual day, times and routines</summary><div id="setupBody"></div></details>
+      </div>
+      <aside>
+        <div class="card" id="cUp"><h2>Coming up</h2><div id="up"></div></div>
+        <div class="card" id="cDue" hidden><h2>Promises due: fit them in</h2><div id="due"></div></div>
+        <div class="card"><h2>Morning routine</h2><div id="rm"></div></div>
+        <div class="card" id="cSupp"><h2 id="suppH">Supplements</h2><div id="supp"></div></div>
+        <div class="card" id="cGym" hidden><h2>Gym today</h2><div id="gymToday"></div></div>
+        <div class="card"><h2>Evening routine</h2><div id="re"></div></div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="v-calendar" hidden>
+    <div class="card">
+      <div class="bar"><input type="text" id="qd" style="flex:1;min-width:220px" placeholder="Mom's birthday 14 March · Dentist 23.12. 15:30 · Rent every month on the 1st" aria-label="Add a date"><button class="btn pri" id="qdAdd" type="button">Add</button></div>
+      <div class="pv" id="qdPv"></div>
+    </div>
+    <div class="cols">
+      <div><div class="bar" style="margin-bottom:8px"><button class="btn sm" id="mPrev" type="button">‹</button><b id="mT" style="min-width:140px;text-align:center"></b><button class="btn sm" id="mNext" type="button">›</button><button class="btn sm" id="mNow" type="button">This month</button></div><div class="grid" id="grid"></div></div>
+      <aside><div class="card"><h2 id="selT">Day</h2><div id="selL"></div></div><div class="card"><h2>Every date you saved</h2><div id="allD"></div></div></aside>
+    </div>
+  </section>
+
+  <section id="v-health" hidden>
+    <div class="cols">
+      <div>
+        <div class="card"><h2>Log a workout</h2>
+          <div class="bar"><input type="text" id="gq" style="flex:1;min-width:220px" placeholder="bench 80x8x3, squat 100x5x5, pullups 10 8 7" aria-label="Workout"><button class="btn pri" id="gqAdd" type="button">Save</button></div>
+          <p class="small muted" style="margin:8px 2px 0">Weight × reps × sets. Or sets × reps @ weight (3x8@80). Bodyweight: pullups 10 8 7. Anything else is kept as a note (run 5km 25min).</p>
+          <pre class="small" id="gOut" style="white-space:pre-wrap;margin:10px 2px 0;font:inherit;color:var(--ink-2)"></pre>
+        </div>
+        <div class="card"><h2 id="exH">Your lifts</h2><div class="wrap"><table><thead><tr><th>Exercise</th><th>Last time</th><th>Best</th><th>Next time</th></tr></thead><tbody id="ex"></tbody></table></div></div>
+        <div class="card"><h2>Recent workouts</h2><div id="sess"></div></div>
+      </div>
+      <aside>
+        <div class="card"><h2 id="sH">Supplements today</h2><div id="supp2"></div></div>
+        <div class="card"><h2>Your supplements</h2><p class="small muted" style="margin:0 2px 8px">What you take, the amount on your label, and when. Leave "left" empty if you don't want a running-low warning. This only records; it never suggests doses.</p><div id="sEd"></div></div>
+        <div class="card"><h2>Gym days</h2><div id="gymSet"></div></div>
+      </aside>
+    </div>
+  </section>
+</main>
+<div id="undo" hidden><span id="undoT"></span><button id="undoB" type="button">Undo</button></div>
+<script>
+{
+"use strict";
+const $ = s => document.querySelector(s), el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text !== undefined) e.textContent = text; return e; };
+const pad = n => String(n).padStart(2, "0"), dk = d => d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()), pd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2]-1, +m[3], 12) : new Date(); };
+const shift = (s, n) => { const d = pd(s); d.setDate(d.getDate()+n); return dk(d); }, mins = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ""); return m ? +m[1]*60+ +m[2] : 0; };
+const nice = (s, o) => pd(s).toLocaleDateString("en-GB", o || {weekday:"long", day:"numeric", month:"long"});
+const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+async function api(method, url, body){ const r = await fetch(url, {method, headers:{"X-2B":"1", "Content-Type":"application/json"}, body:body ? JSON.stringify(body) : undefined}); let j = {}; try{ j = await r.json(); }catch(e){} if(!r.ok) throw new Error(j.error || "That did not work. Try again."); return j; }
+const say = (t, bad) => { const m = $("#msg"); m.textContent = t || ""; m.classList.toggle("bad", !!bad); };
+let V = null, day = dk(new Date()), view = "today", editing = "", undoBody = null, undoT = 0, month = dk(new Date()).slice(0, 7), sel = dk(new Date()), M = null;
+
+function toast(text, undo){ undoBody = undo || null; $("#undoT").textContent = text; $("#undoB").hidden = !undo; $("#undo").hidden = false; clearTimeout(undoT); undoT = setTimeout(() => { $("#undo").hidden = true; }, 8000); }
+$("#undoB").onclick = async () => { if(!undoBody) return; try{ V = await api("POST", "/api/life", Object.assign({day:undoBody.day || day}, undoBody)); $("#undo").hidden = true; draw(); if(view === "calendar") loadMonth(); }catch(e){ say(e.message, true); } };
+async function post(body, done){ try{ const r = await api("POST", "/api/life", Object.assign({day}, body)); V = r; if(done) toast(done, r.undo); draw(); return r; }catch(e){ say(e.message, true); return null; } }
+async function load(){ try{ V = await api("GET", "/api/life?day="+day); say(""); draw(); }catch(e){ say("Could not reach Second Brain. Is it still running?", true); } }
+
+/* ---------------- views */
+const TITLES = {today:"Today", calendar:"Calendar", health:"Health"};
+function route(){ const h = location.hash.slice(1); view = TITLES[h] ? h : "today"; for(const k in TITLES) $("#v-"+k).hidden = k !== view; document.title = TITLES[view]+" · Second Brain"; scrollTo(0, 0); if(window.rail) window.rail.mark(); if(view === "calendar") loadMonth(); draw(); }
+addEventListener("hashchange", route);
+function header(){ const hb = $("#hb"); hb.textContent = ""; const b = (t, fn, cls) => { const x = el("button", "btn"+(cls || ""), t); x.type = "button"; x.onclick = fn; hb.append(x); return x; };
+  if(view === "today"){ const isToday = day === V.today; $("#vt").textContent = isToday ? "Today" : day === shift(V.today, 1) ? "Tomorrow" : nice(day, {weekday:"long"}); const s = V.stats;
+    $("#vs").textContent = nice(day)+" · "+s.done+" of "+s.planned+" blocks done"+(s.part ? ", "+s.part+" partly" : "")+" · "+s.full+"% of your waking hours planned";
+    b("‹", () => go(shift(day, -1)), " sm"); if(!isToday) b("Today", () => go(V.today), " sm"); b("›", () => go(shift(day, 1)), " sm");
+    if(isToday) b("Re-plan from now", () => post({act:"replan"}, "The rest of today now starts now."));
+    if(!isToday && day === shift(V.today, 1) && !V.plan.saved) b("Use this plan", () => post({act:"plan", blocks:V.plan.blocks}, "Tomorrow's plan is set."), " pri"); }
+  else if(view === "calendar"){ $("#vt").textContent = "Calendar"; $("#vs").textContent = "Birthdays, dates and repeats. Reminders come on your phone: the morning of, the evening before, and a week before birthdays."; }
+  else { $("#vt").textContent = "Health"; const w = V.gym.week; $("#vs").textContent = "Gym this week: "+w.done+" of "+w.plan+" · supplements: "+(V.suppStats.streak ? V.suppStats.streak+" days in a row, " : "")+V.suppStats.week+"% taken in the last 7 days"; } }
+const go = d => { day = d; editing = ""; load(); };
+function draw(){ if(!V) return; header(); if(view === "today") drawToday(); else if(view === "calendar") drawCal(); else drawHealth(); }
+
+/* ---------------- today */
+function drawToday(){ const box = $("#blocks"), n = new Date(), nowM = day === V.today ? n.getHours()*60+n.getMinutes() : -1; box.textContent = "";
+  const dr = $("#draft"); dr.textContent = ""; if(!V.plan.saved){ const d = el("div", "draft"); d.append(el("span", "", "Drafted from your usual day"+(V.dates.some(x => x.time) ? ", with today's dates" : "")+". It is saved the moment you change or tick anything."));
+    const u = el("button", "btn sm pri", "Use this plan"); u.type = "button"; u.onclick = () => post({act:"plan", blocks:V.plan.blocks}, "Plan saved."); d.append(u); dr.append(d); }
+  else { const d = el("div", "bar"); d.style.marginBottom = "10px"; const u = el("button", "btn sm", "Start over from my usual day"); u.type = "button"; u.onclick = () => post({act:"unplan"}, "Back to your usual day."); d.append(u); dr.append(d); }
+  if(!V.plan.blocks.length) box.append(el("p", "empty", "Nothing planned. Add a block, or set your usual day below."));
+  for(const bk of V.plan.blocks){ const r = el("div", "blk k-"+bk.kind+(bk.kind === "buffer" || bk.kind === "free" ? " buffer" : "")+(bk.state ? " "+bk.state : "")+(nowM >= mins(bk.start) && nowM < mins(bk.end) ? " now" : ""));
+    if(editing === bk.id){ r.append(editor(bk)); box.append(r); continue; }
+    const nm = el("div", "n"), t = el("b", "", bk.title); t.title = "Click to change"; t.onclick = () => { editing = bk.id; drawToday(); }; nm.append(t);
+    if(bk.kind !== "buffer" && bk.kind !== "free") nm.append(el("small", "", V.kinds[bk.kind]+(bk.state === "moved" ? " · did not fit, moved out" : "")));
+    r.append(el("span", "t", bk.start+"–"+bk.end), el("span", "s"), nm);
+    if(bk.kind !== "buffer" && bk.kind !== "free"){ const st = el("div", "st"); for(const [k, sym, lab] of [["done", "✓", "Done"], ["part", "½", "Partly done"], ["skip", "✕", "Skipped"]]){ const x = el("button", bk.state === k ? "on" : "", sym); x.type = "button"; x.title = lab; x.setAttribute("aria-label", lab+": "+bk.title); x.onclick = () => post({act:"block", id:bk.id, state:bk.state === k ? "" : k}); st.append(x); } r.append(st); }
+    box.append(r); }
+  /* the balance of the day */
+  const s = V.stats, tot = Object.values(s.byKind).reduce((a, b) => a+b, 0) || 1, mix = $("#mix"), lg = $("#legend"); mix.textContent = ""; lg.textContent = "";
+  $("#mixT").textContent = "Where the day goes"+(s.full > 85 ? " · over 85% planned: leave some room, plans always run long" : "");
+  for(const [k, m] of Object.entries(s.byKind).sort((a, b) => b[1]-a[1])){ const i = el("i", "k-"+k); i.style.width = (100*m/tot)+"%"; mix.append(i); lg.append(el("span", "k-"+k, V.kinds[k]+" "+(m >= 60 ? Math.floor(m/60)+"h"+(m % 60 ? " "+m % 60+"m" : "") : m+"m"))); }
+  /* the side */
+  const up = $("#up"); up.textContent = ""; for(const x of V.dates) up.append(dline(x, "Today")); for(const x of V.upcoming.slice(0, 8)) up.append(dline(x, x.inDays === 1 ? "Tomorrow" : nice(x.on, {weekday:"short", day:"numeric", month:"short"})));
+  if(!up.childNodes.length){ up.append(el("p", "empty", "Nothing coming up. ")); const a = el("a", "", "Add a birthday or a date"); a.href = "#calendar"; a.style.color = "var(--accent)"; up.lastChild.append(a); }
+  const due = $("#due"); due.textContent = ""; $("#cDue").hidden = !V.due.length; for(const p of V.due) due.append(el("div", "up", "• "+p.title+(p.for && p.for !== "me" ? " (for "+p.for+")" : "")));
+  checks($("#rm"), V.routines.morning, "Add morning steps under 'My usual day' below."); checks($("#re"), V.routines.evening, "Add evening steps under 'My usual day' below.");
+  suppList($("#supp"), true);
+  $("#cGym").hidden = !V.gym.isDay && !V.gym.today.length; const gt = $("#gymToday"); gt.textContent = "";
+  if(V.gym.today.length) for(const g of V.gym.today) gt.append(el("p", "small", "Logged: "+g.items.map(i => i.name).join(", ")));
+  for(const x of V.gym.exercises.slice(0, 5)) gt.append(el("div", "up", x.name+": "+x.next.replace(/^next time: /, "")));
+  if(!V.gym.exercises.length) gt.append(el("p", "empty", "Log your first workout on the Health page or with /gym on your phone."));
+  if(!$("#setup").dataset.drawn || !$("#setup").open) drawSetup(); }
+const dline = (x, when) => { const d = el("div", "up"+(x.kind === "birthday" ? " bd" : "")); d.append(el("small", "", when), el("span", "", (x.time ? x.time+" " : "")+x.title+(x.age > 0 ? " · turns "+x.age : ""))); return d; };
+function checks(box, list, none){ box.textContent = ""; if(!list.length) box.append(el("p", "empty", none)); for(const x of list){ const b = el("button", "chk"+(x.done ? " on" : "")); b.type = "button"; b.append(el("i", "", x.done ? "✓" : ""), el("span", "", x.name)); b.onclick = () => post({act:"tick", key:x.key, on:!x.done}); box.append(b); } }
+function suppList(box, short){ box.textContent = ""; if(!V.supps.length){ box.append(el("p", "empty", "No supplements on your list yet. ")); const a = el("a", "", "Add them on the Health page"); a.href = "#health"; a.style.color = "var(--accent)"; box.lastChild.append(a); return; }
+  let last = ""; for(const x of V.supps.slice().sort((a, b) => Object.keys(V.when).indexOf(a.when)-Object.keys(V.when).indexOf(b.when))){ if(x.when !== last){ box.append(el("div", "small muted", V.when[x.when])); last = x.when; }
+    const b = el("button", "chk"+(x.done ? " on" : "")); b.type = "button"; b.append(el("i", "", x.done ? "✓" : ""), el("span", "", x.name+(x.amount ? " · "+x.amount : ""))); if(typeof x.left === "number") b.append(el("small", "", x.left <= 7 ? x.left+" left: buy more" : x.left+" left"));
+    b.onclick = () => post({act:"tick", key:x.key, on:!x.done}); box.append(b); } }
+
+function editor(bk){ const w = el("div", "edit"), s = el("input"), e = el("input"), t = el("input"), k = el("select"); s.type = e.type = "time"; s.value = bk.start; e.value = bk.end; t.type = "text"; t.value = bk.title; s.setAttribute("aria-label", "Starts"); e.setAttribute("aria-label", "Ends"); t.setAttribute("aria-label", "What");
+  for(const x in V.kinds) k.append(new Option(V.kinds[x], x)); k.value = bk.kind; const bar = el("div", "bar"), b = (txt, fn, cls) => { const x = el("button", "btn sm"+(cls || ""), txt); x.type = "button"; x.onclick = fn; bar.append(x); };
+  const others = () => V.plan.blocks.filter(x => x.id !== bk.id);
+  b("Save", () => { editing = ""; post({act:"plan", blocks:others().concat([Object.assign({}, bk, {start:s.value, end:e.value, title:t.value, kind:k.value})])}, "Block changed."); }, " pri");
+  b("Delete", () => { editing = ""; post({act:"plan", blocks:others()}, "Block removed."); }); b("Cancel", () => { editing = ""; drawToday(); });
+  t.onkeydown = ev => { if(ev.key === "Enter") bar.firstChild.click(); if(ev.key === "Escape") bar.lastChild.click(); };
+  w.append(s, e, t, k, bar); setTimeout(() => t.focus(), 0); return w; }
+$("#addBlock").onclick = () => { const last = V.plan.blocks.filter(b => b.kind !== "buffer").map(b => mins(b.end)), n = new Date(), from = day === V.today ? Math.ceil((n.getHours()*60+n.getMinutes())/15)*15 : (last.length ? Math.max(...last) : 540), hm = m => pad(Math.floor(m/60) % 24)+":"+pad(m % 60);
+  const nb = {id:"", start:hm(from), end:hm(from+60), title:"New block", kind:"work"}; post({act:"plan", blocks:V.plan.blocks.concat([nb])}).then(r => { if(!r) return; const f = r.plan.blocks.find(b => b.title === "New block" && b.start === nb.start); if(f){ editing = f.id; drawToday(); } }); };
+
+/* my usual day, times, routines */
+function drawSetup(){ const box = $("#setupBody"), c = V.cfg; box.textContent = ""; $("#setup").dataset.drawn = "1";
+  const r = el("div", "row4"), f = (lab, inp) => { const l = el("label", "lbl", lab); l.append(inp); r.append(l); return inp; }, tm = v => { const i = el("input"); i.type = "time"; i.value = v || ""; return i; };
+  const wake = f("I wake up", tm(c.wake)), sleep = f("Lights out", tm(c.sleep)), plan = f("Plan tomorrow at", tm(c.planAt)), ping = el("input"); ping.type = "checkbox"; ping.checked = c.pings; const pl = el("label", "lbl", "Phone message at each block"); pl.append(ping); r.append(pl); box.append(r);
+  const rt = el("div", "row4"), ta = (lab, list) => { const l = el("label", "lbl", lab), t = el("textarea"); t.value = list.join("\n"); l.style.flex = "1 1 240px"; l.append(t); rt.append(l); return t; };
+  const tm1 = ta("Morning routine, one step a line", c.routines.morning), tm2 = ta("Evening routine, one step a line", c.routines.evening); box.append(rt);
+  const tpl = {}; for(const w of ["week", "weekend"]){ box.append(el("h2", "", w === "week" ? "My usual weekday (Mon–Fri)" : "My usual weekend day")); const list = el("div"); tpl[w] = list; box.append(list);
+    const row = b => { const d = el("div", "tp"), s = tm(b[0]), e = tm(b[1]), t = el("input"), k = el("select"), x = el("button", "btn sm", "✕"); t.type = "text"; t.value = b[2]; for(const q in V.kinds) k.append(new Option(V.kinds[q], q)); k.value = b[3]; x.type = "button"; x.setAttribute("aria-label", "Remove"); x.onclick = () => d.remove(); d.append(s, e, t, k, x); list.append(d); };
+    c.template[w].forEach(row); const a = el("button", "btn sm", "+ Add"); a.type = "button"; a.onclick = () => row(["12:00", "13:00", "", "work"]); box.append(a); }
+  const sv = el("button", "btn pri", "Save my usual day"); sv.type = "button"; sv.style.marginTop = "14px"; box.append(el("br"), sv, el("p", "small muted", "Days you have not changed yet follow this. Days you already saved keep their own plan; use 'Start over from my usual day' on them."));
+  sv.onclick = () => { const T = {}; for(const w in tpl) T[w] = [...tpl[w].children].map(d => { const q = d.querySelectorAll("input,select"); return [q[0].value, q[1].value, q[2].value, q[3].value]; }).filter(x => x[2].trim());
+    post({act:"cfg", set:{wake:wake.value, sleep:sleep.value, planAt:plan.value, pings:ping.checked, routines:{morning:tm1.value.split("\n"), evening:tm2.value.split("\n")}, template:T}}, "Saved."); }; }
+
+/* ---------------- calendar */
+async function loadMonth(){ try{ M = await api("GET", "/api/life/month?m="+month); drawCal(); }catch(e){ say(e.message, true); } }
+function drawCal(){ if(!M) return; const g = $("#grid"); g.textContent = ""; const [y, m] = month.split("-").map(Number), first = new Date(y, m-1, 1, 12), start = new Date(first); start.setDate(1-((first.getDay()+6) % 7));
+  $("#mT").textContent = first.toLocaleDateString("en-GB", {month:"long", year:"numeric"}); for(const h of ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]) g.append(el("div", "h", h));
+  for(let i = 0; i < 42; i++){ const d = new Date(start); d.setDate(start.getDate()+i); const k = dk(d); if(i >= 35 && d.getMonth() !== m-1) break; const info = M.days[k], c = el("button", "cell"+(d.getMonth() !== m-1 ? " out" : "")+(k === V.today ? " td" : "")+(k === sel ? " sel" : "")); c.type = "button";
+    c.append(el("b", "", String(d.getDate()))); if(info){ for(const x of info.dates.slice(0, 3)) c.append(el("span", x.kind, x.title)); if(info.gym) c.append(el("em", "", "gym")); } c.onclick = () => { sel = k; drawCal(); }; g.append(c); }
+  const sl = $("#selL"); sl.textContent = ""; $("#selT").textContent = nice(sel); const info = M.days[sel], list = sel.slice(0, 7) === month && info ? info.dates : [];
+  if(sel.slice(0, 7) !== month) sl.append(el("p", "empty", "Pick a day in this month."));
+  else { if(!list.length) sl.append(el("p", "empty", "Nothing saved for this day.")); for(const x of list) sl.append(drow(x));
+    const a = el("button", "btn sm", "Open this day's plan"); a.type = "button"; a.onclick = () => { day = sel; location.hash = "today"; load(); }; sl.append(el("br"), a); }
+  const all = $("#allD"); all.textContent = ""; if(!M.all.length) all.append(el("p", "empty", "Nothing yet. Type a date above, or send /date Mom's birthday 14 March to the bot."));
+  for(const x of M.all) all.append(drow(x, true)); }
+const REP = {none:"", yearly:"every year", monthly:"every month", weekly:"every week"};
+function drow(x, full){ const r = el("div", "drow"); r.append(el("b", "", x.title), el("span", "small muted", (full ? (x.noYear && x.repeat === "yearly" ? nice(x.date, {day:"numeric", month:"long"}) : nice(x.date, {day:"numeric", month:"short", year:"numeric"})) : "")+(x.time ? " "+x.time : "")+(REP[x.repeat] ? " · "+REP[x.repeat] : "")+(x.kind === "birthday" ? " · birthday" : "")), el("span", "sp"));
+  const ed = el("button", "btn sm", "Change"), dl = el("button", "btn sm", "Delete"); ed.type = dl.type = "button";
+  dl.onclick = async () => { const r2 = await post({act:"datego", id:x.id}, "Deleted: "+x.title); if(r2) loadMonth(); };
+  ed.onclick = () => { r.textContent = ""; const t = el("input"), d = el("input"), tm = el("input"), rp = el("select"), kd = el("select"); t.type = "text"; t.value = x.title; d.type = "date"; d.value = x.date; tm.type = "time"; tm.value = x.time || "";
+    for(const k in REP) rp.append(new Option(REP[k] || "once", k)); rp.value = x.repeat || "none"; for(const k of ["event", "birthday", "personal", "work"]) kd.append(new Option(k, k)); kd.value = x.kind;
+    const sv = el("button", "btn sm pri", "Save"); sv.type = "button"; sv.onclick = async () => { const r2 = await post({act:"date", id:x.id, title:t.value, date:d.value, time:tm.value, repeat:rp.value, kind:kd.value, note:x.note || "", noYear:x.noYear && d.value === x.date}, "Changed."); if(r2) loadMonth(); };
+    r.append(t, d, tm, rp, kd, sv); t.focus(); }; r.append(ed, dl); return r; }
+let pvT = 0, pv = null; $("#qd").oninput = () => { clearTimeout(pvT); pvT = setTimeout(async () => { const v = $("#qd").value.trim(); if(!v){ $("#qdPv").textContent = ""; pv = null; return; } try{ pv = (await api("POST", "/api/life", {act:"parse", text:v})).preview; }catch(e){ pv = null; }
+  $("#qdPv").textContent = pv && pv.date && pv.title ? "Will add: "+pv.title+" · "+nice(pv.date, pv.noYear && pv.repeat === "yearly" ? {day:"numeric", month:"long"} : {weekday:"short", day:"numeric", month:"short", year:"numeric"})+(pv.time ? " at "+pv.time : "")+(REP[pv.repeat] ? " · "+REP[pv.repeat] : "")+(pv.kind === "birthday" ? " · birthday" : "") : "Add a date to it: 14 March, 23.12., tomorrow, every monday…"; }, 250); };
+$("#qd").onkeydown = e => { if(e.key === "Enter") $("#qdAdd").click(); };
+$("#qdAdd").onclick = async () => { clearTimeout(pvT); const v = $("#qd").value.trim(); if(!v) return; let p; try{ p = (await api("POST", "/api/life", {act:"parse", text:v})).preview; }catch(e){ return say(e.message, true); } if(!p.date || !p.title) return say("I could not find a date in that. Try: Dentist 23.12. 15:30", true);
+  const r = await post({act:"date", title:p.title, date:p.date, time:p.time, repeat:p.repeat, kind:p.kind, noYear:p.noYear}, "Added: "+p.title); if(r){ $("#qd").value = ""; $("#qdPv").textContent = ""; month = p.date.slice(0, 7); sel = p.date; loadMonth(); } };
+$("#mPrev").onclick = () => { const d = new Date(+month.slice(0, 4), +month.slice(5)-2, 1); month = dk(d).slice(0, 7); loadMonth(); };
+$("#mNext").onclick = () => { const d = new Date(+month.slice(0, 4), +month.slice(5), 1); month = dk(d).slice(0, 7); loadMonth(); };
+$("#mNow").onclick = () => { month = V.today.slice(0, 7); sel = V.today; loadMonth(); };
+
+/* ---------------- health */
+function drawHealth(){ const ex = $("#ex"); ex.textContent = ""; $("#exH").textContent = "Your lifts"+(V.gym.exercises.length ? " · "+V.gym.exercises.length : "");
+  if(!V.gym.exercises.length){ const tr = el("tr"), td = el("td", "empty", "Nothing logged yet."); td.colSpan = 4; tr.append(td); ex.append(tr); }
+  for(const x of V.gym.exercises){ const tr = el("tr"); tr.append(el("td", "", x.name), el("td", "", x.last+" · "+nice(x.lastDay, {day:"numeric", month:"short"})), el("td", "", x.best), el("td", "", x.next.replace(/^next time: /, ""))); ex.append(tr); }
+  const ss = $("#sess"); ss.textContent = ""; if(!V.gym.recent.length) ss.append(el("p", "empty", "No workouts yet."));
+  for(const g of V.gym.recent){ const r = el("div", "drow"); r.append(el("b", "", nice(g.day, {weekday:"short", day:"numeric", month:"short"})), el("span", "small muted", g.items.map(i => i.name).join(", ")), el("span", "sp")); const d = el("button", "btn sm", "Delete"); d.type = "button"; d.onclick = () => post({act:"gymgo", id:g.id}, "Workout removed."); r.append(d); ss.append(r); }
+  $("#sH").textContent = "Supplements today"+(V.suppStats.streak > 1 ? " · "+V.suppStats.streak+" days in a row" : ""); suppList($("#supp2"));
+  const se = $("#sEd"); if(se.contains(document.activeElement)) return; se.textContent = ""; const list = el("div");
+  const row = s => { const d = el("div", "ed"), n = el("input"), a = el("input"), w = el("select"), l = el("input"), x = el("button", "btn sm", "✕"); n.type = a.type = "text"; l.type = "number"; l.min = "0"; n.placeholder = "Name, e.g. Vitamin D3"; a.placeholder = "Amount on label"; l.placeholder = "left";
+    n.value = s.name || ""; a.value = s.amount || ""; l.value = typeof s.left === "number" ? s.left : ""; for(const k in V.when) w.append(new Option(V.when[k], k)); w.value = s.when || "morning"; x.type = "button"; x.setAttribute("aria-label", "Remove"); x.onclick = () => d.remove(); d.dataset.id = s.id || ""; d.dataset.days = JSON.stringify(s.days || []);
+    n.setAttribute("aria-label", "Name"); a.setAttribute("aria-label", "Amount"); w.setAttribute("aria-label", "When"); l.setAttribute("aria-label", "How many left"); d.append(n, a, w, l, x); list.append(d); };
+  V.cfg.supps.forEach(row); if(!V.cfg.supps.length) row({}); const add = el("button", "btn sm", "+ Add one"), sv = el("button", "btn sm pri", "Save list"); add.type = sv.type = "button"; add.onclick = () => row({});
+  sv.onclick = () => post({act:"cfg", set:{supps:[...list.children].map(d => { const q = d.querySelectorAll("input,select"); return {id:d.dataset.id, name:q[0].value, amount:q[1].value, when:q[2].value, left:q[3].value === "" ? "" : +q[3].value, days:JSON.parse(d.dataset.days)}; })}}, "Supplements saved.");
+  const times = el("div", "row4"); const tin = {}; for(const k of ["midday", "evening", "night"]){ const l = el("label", "lbl", V.when[k]+" reminder"), i = el("input"); i.type = "time"; i.value = V.cfg.suppTimes[k] || ""; tin[k] = i; l.append(i); times.append(l); }
+  const ts = el("button", "btn sm", "Save times"); ts.type = "button"; ts.onclick = () => post({act:"cfg", set:{suppTimes:Object.fromEntries(Object.entries(tin).map(([k, i]) => [k, i.value]))}}, "Times saved."); times.append(ts);
+  se.append(list, el("div", "bar"), times, el("p", "small muted", "Morning ones come with your morning message; 'with the workout' ones when the gym block starts.")); se.children[1].append(add, sv);
+  const gs = $("#gymSet"); if(gs.contains(document.activeElement)) return; gs.textContent = ""; const dw = el("div", "dw"), pick = new Set(V.cfg.gymDays); [1, 2, 3, 4, 5, 6, 0].forEach(i => { const b = el("button", pick.has(i) ? "on" : "", WD[i]); b.type = "button"; b.setAttribute("aria-pressed", pick.has(i)); b.onclick = () => { pick.has(i) ? pick.delete(i) : pick.add(i); b.classList.toggle("on"); b.setAttribute("aria-pressed", pick.has(i)); }; dw.append(b); });
+  const r = el("div", "row4"), at = el("input"), len = el("input"); at.type = "time"; at.value = V.cfg.gymAt; len.type = "number"; len.min = "15"; len.max = "240"; len.value = V.cfg.gymLen; const l1 = el("label", "lbl", "Starts"), l2 = el("label", "lbl", "Minutes"); l1.append(at); l2.append(len);
+  const sv2 = el("button", "btn sm pri", "Save"); sv2.type = "button"; sv2.onclick = () => post({act:"cfg", set:{gymDays:[...pick], gymAt:at.value, gymLen:+len.value}}, "Gym days saved."); r.append(l1, l2, sv2); gs.append(dw, r, el("p", "small muted", "On these days a Gym block goes into your plan, and the phone shows your last numbers when it starts.")); }
+$("#gqAdd").onclick = async () => { const v = $("#gq").value.trim(); if(!v) return; try{ const r = await api("POST", "/api/life", {act:"gym", text:v, day:V.today}); V = r; $("#gq").value = ""; $("#gOut").textContent = "Saved."; toast("Workout saved.", r.undo); draw(); }catch(e){ say(e.message, true); } };
+$("#gq").onkeydown = e => { if(e.key === "Enter") $("#gqAdd").click(); };
+
+/* keep it current: every minute, and when the record changes */
+let rev = -1; setInterval(async () => { if(document.hidden || editing || document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; try{ const c = (await api("GET", "/api/count")).rev; if(c !== rev){ rev = c; const nv = await api("GET", "/api/life?day="+day); V = nv; draw(); } else if(view === "today") drawToday(); }catch(e){} }, 30000);
+load().then(route);
+}
+</script>
+</body>
+</html>

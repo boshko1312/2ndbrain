@@ -22,7 +22,9 @@ body[data-view=chats] #chats>h3,body[data-view=bots] #bots>h3{display:none}
 body[data-view=capture] #pnone{display:none}
 @media (min-width:1180px){ body[data-view=capture] #cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:26px;align-items:start} body[data-view=capture] #colSide{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto;padding-bottom:10px} body[data-view=capture] #now{margin-top:0} }
 @media (max-width:1179px){ body[data-view=capture] #colSide{display:none} }
-#more{display:none;gap:8px;margin:0 0 12px}
+#more{display:none;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+#appsCard{margin-top:12px}#appsCard h3{font-size:15px;margin:0 0 8px}#appsCard p{margin:6px 0;color:var(--ink-2);font-size:14.5px}#appsCard .ar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:6px;margin-bottom:6px}#appsCard input{border:0;border-radius:9px;background:var(--bg3);padding:8px 10px;font-size:14px;min-width:0}#appsCard .btn{padding:5px 11px;font-size:13px}
+@media (max-width:620px){#appsCard .ar{grid-template-columns:1fr auto}#appsCard .ar input:nth-child(2){grid-column:1}}
 #aiCard{margin-top:12px}#aiCard h3{font-size:15px;margin:0 0 8px}#aiCard h4{font-size:13px;color:var(--ink-3);margin:16px 0 6px;font-weight:600}
 #aiCard p{margin:6px 0;color:var(--ink-2);font-size:14.5px}
 #aiCard .arow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;background:var(--bg3);border-radius:10px;padding:9px 12px;margin-bottom:6px;font-size:14.5px}
@@ -150,7 +152,7 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
     <div><h1 id="vt">Capture</h1><div id="where">Loading…</div></div>
   </header>
   <div id="cols"><div id="colMain">
-  <nav id="more" aria-label="More"><a class="btn" href="#chats">Chats</a><a class="btn" href="#bots">Bots</a></nav>
+  <nav id="more" aria-label="More"><a class="btn" href="/day#calendar">Calendar</a><a class="btn" href="/day#health">Health</a><a class="btn" href="/field">Field</a><a class="btn" href="#chats">Chats</a><a class="btn" href="#bots">Bots</a></nav>
 
   <section class="card" id="composer" aria-label="New entry">
     <textarea id="text" aria-label="What do you want to keep" placeholder="Dump anything here: a note, an idea, a thought, a to-do. Paste a screenshot with Ctrl+V, or drop files. It gets sorted for you." autofocus></textarea>
@@ -177,6 +179,10 @@ h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-
   <section class="card" id="bots" hidden aria-label="Bots">
     <h3>Bots</h3>
     <div id="botsBody"></div>
+  </section>
+  <section class="card" id="appsCard" hidden aria-label="Your apps">
+    <h3>Your apps</h3>
+    <div id="appsBody"></div>
   </section>
   <section class="card" id="aiCard" hidden aria-label="AI connections">
     <h3>AI connections</h3>
@@ -399,6 +405,15 @@ async function drawAI(info){ const b = $("#aiBody"); if(!info){ try{ info = awai
   if(info.acts.length){ b.append(el("h4", "", "What the AIs did lately")); for(const x of info.acts.slice(0, 12)){ const r = el("div", "act"); r.append(el("small", "", new Date(x.at).toLocaleString([], {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"})), el("span", "", x.agent+": "+x.what+(x.undone ? " (undone)" : ""))); if(x.can) r.append(btn("Undo", () => post({act:"undo", n:x.n}))); b.append(r); } }
   if(info.bin.length){ b.append(el("h4", "", "Bin")); for(const x of info.bin){ const r = el("div", "act"); r.append(el("small", "", x.left+" day"+(x.left === 1 ? "" : "s")+" left"), el("span", "", x.title+" · deleted by "+x.by)); r.append(btn("Restore", () => post({act:"restore", entry:x.id}))); b.append(r); } } }
 
+/* ------------------------------------------------ your apps: buttons in the side menu that open your other apps */
+async function drawApps(list){ const b = $("#appsBody"); if(!list){ try{ list = (await api("GET", "/api/settings")).apps || []; }catch(e){ return; } } b.textContent = "";
+  b.append(el("p", "", "Each one becomes a button in the side menu that opens it in a new tab. The address is what you type in the browser to open it, like http://localhost:3000 or https://…"));
+  const rows = el("div"), row = a => { const r = el("div", "ar"), n = el("input"), u = el("input"), x = el("button", "btn", "✕"); n.placeholder = "Name, e.g. ClearSpeak"; u.placeholder = "Address, e.g. http://localhost:3000"; n.value = a.name || ""; u.value = a.url || ""; n.setAttribute("aria-label", "App name"); u.setAttribute("aria-label", "App address"); x.type = "button"; x.setAttribute("aria-label", "Remove"); x.onclick = () => r.remove(); r.append(n, u, x); rows.append(r); };
+  (list.length ? list : [{}]).forEach(row); const add = el("button", "btn", "+ Add an app"), sv = el("button", "btn pri", "Save"); add.type = sv.type = "button"; add.onclick = () => row({});
+  sv.onclick = async () => { const apps = [...rows.children].map(r => ({name:r.children[0].value.trim(), url:r.children[1].value.trim()})).filter(a => a.name || a.url), bad = apps.filter(a => !a.name || !/^https?:\/\/\S+$/i.test(a.url));
+    if(bad.length) return say("Each app needs a name and an address starting with http:// or https://", true); try{ const r = await api("POST", "/api/settings/apps", {apps}); say("Saved. They are in the side menu now."); drawApps(r.apps); if(window.rail) location.reload(); }catch(e){ say(e.message, true); } };
+  b.append(rows, add, document.createTextNode(" "), sv); }
+
 /* ------------------------------------------------ phone */
 let phoneTimer = 0;
 async function drawPhone(info){ const b = $("#phoneBody"); b.textContent = ""; clearTimeout(phoneTimer);
@@ -425,11 +440,11 @@ const inEdit = t => t instanceof Element && !!t.closest(".edit");
 let recordDir = "", rev = -1;
 $("#save").onclick = () => save(false); $("#pick").onclick = () => $("#fileIn").click(); $("#fileIn").onchange = e => { addFiles(e.target.files, false); e.target.value = ""; };
 $("#q").oninput = render; $("#fType").onchange = render;
-const VIEWS = {capture:["composer", "bar", "feed", "colSide"], promises:["colSide"], chats:["chats"], bots:["bots"], settings:["more", "sorting", "aiCard", "phone"]}, TITLE = {capture:"Capture", promises:"Promises", chats:"Chats", bots:"Bots", settings:"Settings"};
+const VIEWS = {capture:["composer", "bar", "feed", "colSide"], promises:["colSide"], chats:["chats"], bots:["bots"], settings:["more", "sorting", "appsCard", "aiCard", "phone"]}, TITLE = {capture:"Capture", promises:"Promises", chats:"Chats", bots:"Bots", settings:"Settings"};
 let view = "capture";
-function route(){ const v = location.hash.slice(1); view = VIEWS[v] ? v : "capture"; document.body.dataset.view = view; for(const id of ["more", "aiCard", "composer", "bar", "feed", "colSide", "chats", "bots", "sorting", "phone"]) $("#"+id).hidden = !VIEWS[view].includes(id);
+function route(){ const v = location.hash.slice(1); view = VIEWS[v] ? v : "capture"; document.body.dataset.view = view; for(const id of ["more", "appsCard", "aiCard", "composer", "bar", "feed", "colSide", "chats", "bots", "sorting", "phone"]) $("#"+id).hidden = !VIEWS[view].includes(id);
   $("#vt").textContent = TITLE[view]; document.title = view === "capture" ? "Second Brain" : TITLE[view]+" · Second Brain"; scrollTo(0, 0);
-  if(view === "chats") drawChats(); if(view === "bots") drawBots(); else clearTimeout(botsTimer); if(view === "settings"){ drawSort(); drawPhone(); drawAI(); } else { clearTimeout(sortTimer); clearTimeout(phoneTimer); } }
+  if(view === "chats") drawChats(); if(view === "bots") drawBots(); else clearTimeout(botsTimer); if(view === "settings"){ drawSort(); drawPhone(); drawAI(); drawApps(); } else { clearTimeout(sortTimer); clearTimeout(phoneTimer); } }
 addEventListener("hashchange", route); route();
 setInterval(async () => { if(document.hidden || busy || document.querySelector(".edit")) return; try{ const c = (await api("GET", "/api/count")).rev; if(c !== rev){ const r = await api("GET", "/api/entries"); entries = r.entries; rev = r.rev; P = await api("GET", "/api/promises").catch(() => P); render(); } }catch(e){} }, 4000);      // entries that arrive from the phone show up by themselves
 document.addEventListener("keydown", e => { if((e.ctrlKey || e.metaKey) && e.key === "Enter" && !inEdit(e.target)){ e.preventDefault(); save(false); } });

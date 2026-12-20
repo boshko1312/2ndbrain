@@ -36,6 +36,7 @@ function apply(ev, logFile){
   else if(ev.op === "edit"){ const e = entries.get(ev.id); if(e){ Object.assign(e, ev.set); if(ev.who) e.changedBy = ev.who; if(!ev.by && Object.keys(ev.set).some(k => k !== "done" && k !== "auto")) e.edited = ev.ts; e.logs.add(logFile); } }
   else if(ev.op === "delete") entries.delete(ev.id);
   else if(ev.op === "promise" || ev.op === "badday") promises.apply(ev);
+  else if(ev.op === "date" || ev.op === "day" || ev.op === "tick" || ev.op === "gym") life.apply(ev);
   else if(ev.op === "board"){ if(ev.project){ const k = ev.project.toLowerCase(); boardPrefs.set(k, Object.assign({}, boardPrefs.get(k), ev.set)); } if(ev.key) boardSnooze.set(ev.key, ev.until || 0); }
 }
 function load(){ let bad = 0;
@@ -51,6 +52,7 @@ const pub = e => ({id:e.id, ts:e.ts, edited:e.edited, auto:e.auto, done:e.done, 
 const all = () => [...entries.values()].sort((a, b) => a.ts < b.ts ? 1 : -1).map(pub);
 /* promises: what the person decided to do, pulled out of entries; folded from the same log */
 const promises = require("./promises")({append, entries, notify:(t, b) => phone.notify(t, b), markDone:id => markDone(id), questions:() => [...entries.values()].filter(e => e.type === "question" && !e.done).sort((a, b) => a.ts < b.ts ? 1 : -1).map(e => line1(e.text, 80)+(e.project ? " ("+e.project+")" : ""))});
+const life = require("./life")({root:ROOT, append, promises:{list:() => promises.list()}, notify:(t, b) => phone.notify(t, b)});      /* calendar, day plan, routines, supplements, gym */
 const ownWords = (text, opt) => text && opt.via !== "bot" && opt.via !== "downloads" && opt.via !== "grok" && !/^ai:/.test(opt.via || "");      // promises are read from what the person wrote or said, not from bot reports, AI notes or downloaded documents
 function findPromises(id, telegram){ const e = entries.get(id); if(!e || promises.has(id) || smart.wants(id)) return null;      // Claude reads it when Claude is on and the words suggest a promise; otherwise the rules do, at once
   if(smart.on() && promises.wantsClaude(e.text)){ smart.add(id, true); return null; } const made = promises.fromEntry(e); return telegram ? promises.summary(made) : null; }
@@ -116,7 +118,7 @@ const markDone = id => { const e = entries.get(id); if(e && !e.done) append({op:
 const vault = require("./vault")({root:ROOT, port:PORT, entries, append, addEntry, removeEntry, markDone, promises, fields, folders:() => folderProjects()});      // the record for the person's AI programs, through app/mcp.js
 const chats = require("./chats")({root:ROOT, settings, save:saveSettings, ask:require("./claude").ask, base:BASE});
 const prefs = n => boardPrefs.get(String(n || "").toLowerCase()) || {};
-const bots = require("./bots")({root:ROOT, settings, save:saveSettings, entries, addEntry, notify:phone.notify, markDone, extra:() => chats.briefLines().concat(board.briefLines()), lead:() => promises.briefLines(), base:BASE, folders:folderProjects, prefs});
+const bots = require("./bots")({root:ROOT, settings, save:saveSettings, entries, addEntry, notify:phone.notify, markDone, extra:() => chats.briefLines().concat(board.briefLines()), lead:() => promises.briefLines().concat(life.briefLines()), base:BASE, folders:folderProjects, prefs});
 const dirOf = n => { const ps = (settings.bots && settings.bots.projects) || {}, k = Object.keys(ps).find(x => x.toLowerCase() === String(n).toLowerCase()); return k && ps[k].dir ? ps[k].dir : path.join(BASE, n); };
 const grokRun = require("./grok")({root:ROOT, settings, save:saveSettings});
 const dropBox = require("./drop")({root:ROOT, settings, save:saveSettings, addEntry, maxFile:MAX_FILE});
@@ -154,9 +156,9 @@ async function extraCommand(text){ const m = /^\/(status|find|projects|bot|grok|
       const e = addEntry({text:t.slice(0, 150000)}, {via:"grok"}); phone.notify("🔎 Grok's brief is in: "+line1(t.replace(/^\s*(?:GROK\s+)?BRIEF\s*[·:\-]\s*/i, ""), 90)+"\nSaved · "+label(e)); })
     .catch(x => phone.notify("🔎 Grok could not do that one: "+x.message.slice(0, 300)+(/used up|already working/.test(x.message) ? "" : "\n\nSend /grok off to go back to forwarding requests by hand.")));
   return "Asking Grok on your computer about: "+line1(arg, 120)+"\nIt can take a few minutes. The brief is filed and I will tell you here."; }
-Object.assign(hooks, {command:async t => chats.command(t) || promises.command(t) || (await extraCommand(t)) || bots.command(t), button:d => promises.button(d) || bots.button(d), reply:bots.reply,
+Object.assign(hooks, {command:async t => life.command(t) || chats.command(t) || promises.command(t) || (await extraCommand(t)) || bots.command(t), button:d => life.button(d) || promises.button(d) || bots.button(d), reply:bots.reply,
   hears:() => hear.on(),
-  menu:[["board", "Every project at a glance"], ["promises", "What you promised, and the week's count"], ["done", "Close one: /done 2"], ["badday", "No promise reminders today"], ["brief", "The daily summary now"], ["find", "Search your record: /find words"], ["chats", "Claude Code chats gone quiet"], ["do", "Give a bot a task: /do Project: task"], ["bots", "What the bots are doing"], ["projects", "Your projects"], ["bot", "Switch a project's bots: /bot Name ask"], ["grok", "Research with Grok: /grok topic"], ["status", "Is everything running"], ["pause", "Stop the bots"], ["resume", "Start the bots again"]].map(x => ({command:x[0], description:x[1]}))});
+  menu:[...life.menu, ["board", "Every project at a glance"], ["promises", "What you promised, and the week's count"], ["done", "Close one: /done 2"], ["badday", "No promise reminders today"], ["brief", "The daily summary now"], ["find", "Search your record: /find words"], ["chats", "Claude Code chats gone quiet"], ["do", "Give a bot a task: /do Project: task"], ["bots", "What the bots are doing"], ["projects", "Your projects"], ["bot", "Switch a project's bots: /bot Name ask"], ["grok", "Research with Grok: /grok topic"], ["status", "Is everything running"], ["pause", "Stop the bots"], ["resume", "Start the bots again"]].map(x => ({command:x[0], description:x[1]}))});
 
 /* ---------------------------------------------------------------- voice: what is said in a voice note, audio file or short video becomes the entry's text */
 const isSound = f => /^(audio|video)\//.test(f.mime || "") || /\.(ogg|oga|opus|mp3|m4a|wav|flac|mp4|mov|webm)$/i.test(f.name || "");
@@ -234,6 +236,11 @@ const server = http.createServer(async (req, res) => {
     if(m !== "GET" && m !== "HEAD"){ if(req.headers["x-2b"] !== "1" || (req.headers.origin && !ORIGINS.has(req.headers.origin)) || !/^application\/json/.test(req.headers["content-type"] || "application/json")) return json(res, 403, {error:"Forbidden."}); }   // other websites cannot write to the record
     if(m === "GET" && p === "/") return page(res, shelled("index.html"));
     if(m === "GET" && p === "/board") return page(res, shelled("board.html"));
+    if(m === "GET" && p === "/day") return page(res, shelled("day.html"));
+    if(m === "GET" && p === "/api/life") return json(res, 200, life.view(url.searchParams.get("day")));
+    if(m === "GET" && p === "/api/life/month") return json(res, 200, life.month(url.searchParams.get("m")));
+    if(m === "POST" && p === "/api/life"){ const b = await body(req); try{ const undo = life.act(b); return json(res, 200, Object.assign({undo:undo && undo.preview ? null : undo, preview:undo && undo.preview}, life.view(b.day))); }catch(e){ return json(res, 400, {error:e.message}); } }
+    if(m === "POST" && p === "/api/settings/apps"){ const b = await body(req); settings.apps = (Array.isArray(b.apps) ? b.apps : []).slice(0, 12).map(a => ({name:one(a && a.name, 40), url:one(a && a.url, 500)})).filter(a => a.name && /^https?:\/\/[^\s"'<>]+$/i.test(a.url)); saveSettings(); return json(res, 200, {apps:settings.apps}); }
     if(m === "GET" && p === "/api/board") return json(res, 200, board.view());
     if(m === "POST" && p === "/api/board"){ try{ return json(res, 200, {undo:boardAct(await body(req)), board:board.view()}); }catch(e){ return json(res, 400, {error:e.message}); } }
     if(p === "/api/ai/tools" || p === "/api/ai/call"){ const key = String(req.headers.authorization || "").replace(/^Bearer\s+/i, ""); try{      // an AI program, by its own key
@@ -259,7 +266,7 @@ const server = http.createServer(async (req, res) => {
     if(m === "POST" && /^\/api\/bots\//.test(p)){ const b = await body(req); try{
         if(p === "/api/bots/project") bots.setProject(b.name, b.dir, b.mode); else if(p === "/api/bots/settings") bots.set(b); else if(p === "/api/bots/job") bots.addJob(one(b.project, 120), b.task, {entry:one(b.entry, 40)}); else if(p === "/api/bots/decide") bots.decide(one(b.id, 12), !!b.yes); else if(p === "/api/bots/brief") return json(res, 200, {text:bots.brief()}); else return json(res, 404, {error:"Not found."});
       }catch(e){ return json(res, 400, {error:e.message}); } rev++; return json(res, 200, bots.info()); }
-    if(m === "GET" && p === "/api/settings") return json(res, 200, {telegram:phone.info(), claude:smart.info()});
+    if(m === "GET" && p === "/api/settings") return json(res, 200, {telegram:phone.info(), claude:smart.info(), apps:settings.apps || []});
     if(m === "POST" && p === "/api/settings/claude"){ const b = await body(req); if(b.test) return json(res, 200, {claude:smart.info(), test:await smart.test()}); if(b.all) smart.all(); else smart.set(b.on === undefined ? smart.info().on : b.on, b.model, b.when); return json(res, 200, {claude:smart.info()}); }
     if(m === "POST" && p === "/api/settings/telegram"){ try{ await phone.connect((await body(req)).token); }catch(e){ return json(res, 400, {error:e.message}); } return json(res, 200, {telegram:phone.info()}); }
     if(m === "DELETE" && p === "/api/settings/telegram"){ phone.disconnect(); return json(res, 200, {telegram:phone.info()}); }
@@ -280,7 +287,7 @@ const server = http.createServer(async (req, res) => {
 
 require("./claude").track(path.join(ROOT, "usage.json"));
 load(); if(!settings.promisesFrom){ const n = promises.migrate(); settings.promisesFrom = new Date().toISOString(); saveSettings(); if(n) console.log("  "+n+" open to-do(s) became promises."); }      // once: the old open to-dos become promises, so nothing open is lost
-vault.sweep(); setInterval(vault.sweep, 3600e3).unref(); phone.start(); dropBox.start(); bots.start(); chats.start(); board.start();
+vault.sweep(); setInterval(vault.sweep, 3600e3).unref(); life.start(); phone.start(); dropBox.start(); bots.start(); chats.start(); board.start();
 try{ fs.writeFileSync(path.join(ROOT, "server.pid"), String(process.pid)); }catch(e){}
 const openBrowser = url => { const c = process.platform === "win32" ? ["cmd", ["/c", "start", "", url]] : process.platform === "darwin" ? ["open", [url]] : ["xdg-open", [url]]; try{ spawn(c[0], c[1], {stdio:"ignore", detached:true}).on("error", () => {}).unref(); }catch(e){} };
 server.on("error", e => { if(e.code === "EADDRINUSE" && args.includes("--open")) openBrowser("http://localhost:"+PORT); console.error(e.code === "EADDRINUSE" ? "\n  Second Brain is already running on this computer (probably in the background). Open http://localhost:"+PORT+"\n  To stop it, run stop.cmd.\n" : e); process.exit(1); });
