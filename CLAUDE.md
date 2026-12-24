@@ -21,8 +21,13 @@ and keeps their projects moving with unattended Claude Code runs.
 - `app/grok.js`: runs the Grok Build program (`grok`) headless, only when switched on. `/grok` research: web search
   and page reading only. `/image` and `/video`: Grok's image and video tools only (the only case that uses
   `bypassPermissions`, safe because nothing else is present); the files Grok keeps under `~/.grok/sessions/` are copied
-  into the record as an entry and sent to the phone, never into a project folder. `/grokdo`: a project bot run by Grok
-  (see bots). Never commands; `XAI_API_KEY` is stripped. Daily caps for research, pictures and videos.
+  into the record as an entry and sent to the phone, never into a project folder. A picture sent with `/image` or
+  `/video` as its caption, or replied to, is put in Grok's working folder as `start.*` and Grok edits or animates it
+  (then it may also read files). `/style Project: words` keeps a look per project (`settings.json`), added to every
+  picture and video for it. `/grok x topic` asks the research to look at posts on x.com. `/grokdo`: a project bot run by
+  Grok (see bots). Every run also passes a blocked list of command, edit and helper tools, because Grok ignores the whole
+  allowed list when one name in it is unknown. Never commands; `XAI_API_KEY` is stripped. Daily caps for research,
+  pictures and videos. It uses the person's SuperGrok weekly allowance; the cost Grok reports is list price, not a charge.
 - `app/vault.js` + `app/mcp.js`: the record for the person's AI programs. `mcp.js` is a small MCP connector (stdio,
   no dependencies) that Claude Code, Grok, Codex or Gemini start themselves; it passes each request to the running
   app on localhost with that AI's own key (`SECONDBRAIN_KEY`). Every AI may search, read and add notes (marked as

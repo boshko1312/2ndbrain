@@ -19,8 +19,9 @@ module.exports = function grok({root, settings, save}){
   const day = () => new Date().toDateString(), fresh = () => { if(today !== day()){ today = day(); ran = 0; pics = 0; vids = 0; } };
   const caps = () => ({cap:cfg().cap || 5, imgCap:cfg().imgCap || 10, vidCap:cfg().vidCap || 3});
   const fixed = ["--output-format", "json", "--no-auto-update", "--no-subagents"];
-  function args(file){ return CMD.slice(1).concat(["--prompt-file", file, "--cwd", DIR, "--max-turns", "12", "--tools", "web_search,web_fetch", "--disallowed-tools", "run_terminal_cmd,search_replace,Agent"], fixed); }
-  function makeArgs(file, kind){ return CMD.slice(1).concat(["--prompt-file", file, "--cwd", MK, "--max-turns", "8", "--tools", kind === "video" ? "image_gen,image_to_video" : "image_gen", "--permission-mode", "bypassPermissions"], fixed); }
+  const NEVER = "run_terminal_cmd,search_replace,write,task,Agent,Delete";      /* a second lock: if Grok ever ignores the allowed list (it does when a name in it is unknown), these stay removed, because the blocked list always wins */
+  function args(file){ return CMD.slice(1).concat(["--prompt-file", file, "--cwd", DIR, "--max-turns", "12", "--tools", "web_search,web_fetch", "--disallowed-tools", NEVER+",image_gen,image_to_video"], fixed); }
+  function makeArgs(file, kind, ref){ return CMD.slice(1).concat(["--prompt-file", file, "--cwd", MK, "--max-turns", "8", "--tools", (kind === "video" ? "image_gen,image_to_video" : "image_gen")+(ref ? ",read_file,list_dir" : ""), "--disallowed-tools", NEVER+",web_search,web_fetch", "--permission-mode", "bypassPermissions"], fixed); }      /* with a starting picture it may also look at files, to find and see that picture */
   function run(cmd, a, shell, cwd, ms){ return new Promise((ok, no) => { let out = "", err = "", c;
     const env = Object.assign({}, process.env, {GROK_DISABLE_AUTOUPDATER:"1", GROK_MEMORY:"0"}); delete env.XAI_API_KEY;      // a key in the environment would be billed instead of your login
     try{ c = spawn(cmd, a, {cwd, env, shell, windowsHide:true}); }catch(e){ return no(e); }
@@ -57,19 +58,25 @@ module.exports = function grok({root, settings, save}){
     try{ const out = await exec(args(file), DIR, 600000); last = ""; return answer(out); }
     catch(e){ last = e.message; throw e; }
     finally{ busy = false; try{ fs.unlinkSync(file); }catch(e){} } }
-  /* one picture or one short video; returns Grok's line about it and the files, read into memory for the record */
-  async function make(kind, what){ kind = kind === "video" ? "video" : "image";
-    const prompt = kind === "video" ? "Make one short video: "+what+"\n\nUse your video tools. Make it once, do not make extra versions. Reply with one short line saying what you made." : "Make one image: "+what+"\n\nUse the image tool once. Do not make extra versions. Reply with one short line saying what you made.";
+  /* one picture or one short video, optionally starting from a picture you sent (ref: {name, buf}); returns Grok's line about it and the files, read into memory for the record */
+  async function make(kind, what, ref){ kind = kind === "video" ? "video" : "image"; const start = ref ? "start"+(/\.(png|webp)$/i.exec(ref.name || "") ? path.extname(ref.name).toLowerCase() : ".jpg") : "";
+    const prompt = ref ? (kind === "video" ? "Animate the picture "+start+" in the current folder into one short video: "+what+"\n\nKeep the picture's look, people and objects the same. Use image_to_video on that picture once. Do not make extra versions." : "Edit the picture "+start+" in the current folder: "+what+"\n\nKeep everything else in the picture the same. Use the image tool once. Do not make extra versions.")+" Reply with one short line saying what you made."
+      : kind === "video" ? "Make one short video: "+what+"\n\nUse your video tools. Make it once, do not make extra versions. Reply with one short line saying what you made." : "Make one image: "+what+"\n\nUse the image tool once. Do not make extra versions. Reply with one short line saying what you made.";
     const file = take(kind, prompt), since = Date.now();
     try{ fs.rmSync(MK, {recursive:true, force:true}); }catch(e){}
-    try{ const out = await exec(makeArgs(file, kind), MK, kind === "video" ? 1500000 : 600000), j = parse(out) || {};
+    const startPath = ref ? path.join(MK, start) : ""; if(ref){ fs.mkdirSync(MK, {recursive:true}); fs.writeFileSync(startPath, ref.buf); }
+    try{ const out = await exec(makeArgs(file, kind, !!ref), MK, kind === "video" ? 1500000 : 600000), j = parse(out) || {};
       if(j.is_error && j.subtype !== "success") throw new Error(String(answer(out) || "Grok could not make it.").slice(0, 300));
       const files = [], skipped = [];
-      for(const f of made(out, since)){ const s = fs.statSync(f); if(s.size > MAX){ skipped.push(path.basename(f)+" is over 25 MB"); continue; } const ext = path.extname(f).slice(1).toLowerCase(); files.push({name:path.basename(f), mime:MIME[ext] || "", buf:fs.readFileSync(f)}); }
+      for(const f of made(out, since).filter(f => path.resolve(f) !== path.resolve(startPath || "\0"))){ const s = fs.statSync(f); if(s.size > MAX){ skipped.push(path.basename(f)+" is over 25 MB"); continue; } const ext = path.extname(f).slice(1).toLowerCase(); files.push({name:path.basename(f), mime:MIME[ext] || "", buf:fs.readFileSync(f)}); }
       if(!files.length) throw new Error(skipped.length ? "What Grok made was too big to keep: "+skipped.join("; ")+"." : "Grok answered but no "+kind+" file was found. Its answer: "+String(answer(out)).slice(0, 200));
       last = ""; return {text:String(answer(out)).trim().slice(0, 1000), files, skipped}; }
     catch(e){ last = e.message; throw e; }
     finally{ busy = false; try{ fs.unlinkSync(file); }catch(e){} } }
+  /* a style per project, added to every picture and video for it */
+  const styles = () => cfg().styles || (cfg().styles = {});
+  function style(project, words){ const k = String(project || "").trim(); if(!k) return ""; if(words === undefined) return styles()[k] || "";
+    words = String(words).replace(/\s+/g, " ").trim().slice(0, 400); if(!words || /^(off|none|clear|remove)$/i.test(words)) delete styles()[k]; else styles()[k] = words; save(); return styles()[k] || ""; }
   /* a project bot run: Grok's file tools only, and edits are allowed only inside the project folder (a headless run refuses anything no rule allows), in the project folder, on the bot branch the app made for it. No commands, no web, no helpers, no pictures, no deleting.
      Without git it may only read. The task travels in a file kept in the record, never in the project folder. */
   async function work(prompt, o){ if(busy) throw new Error("Grok is already working on one. Wait for it to finish."); busy = true; fs.mkdirSync(DIR, {recursive:true}); const file = path.join(DIR, "task.txt"); fs.writeFileSync(file, prompt);
@@ -77,7 +84,7 @@ module.exports = function grok({root, settings, save}){
     try{ const out = await exec(a, o.cwd, 25*60000), j = parse(out) || {}; if(j.is_error && j.subtype !== "success") throw new Error(String(answer(out) || "Grok stopped.").slice(0, 300)); last = ""; return answer(out); }
     catch(e){ last = e.message; throw e; }
     finally{ busy = false; try{ fs.unlinkSync(file); }catch(e){} } }
-  return { ask, make, work, on(){ return !!cfg().on; },
-    set(o){ const c = cfg(), n = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.round(+v) || d)); if(o.on !== undefined) c.on = !!o.on; if(o.cap !== undefined) c.cap = n(o.cap, 1, 30, 5); if(o.imgCap !== undefined) c.imgCap = n(o.imgCap, 1, 50, 10); if(o.vidCap !== undefined) c.vidCap = n(o.vidCap, 1, 20, 3); save(); },
-    info(){ fresh(); return Object.assign({on:!!cfg().on, busy, ranToday:ran, picsToday:pics, vidsToday:vids, error:last}, caps()); } };
+  return { ask, make, work, style, styles:() => Object.assign({}, styles()), on(){ return !!cfg().on; },
+    set(o){ const c = cfg(), n = (v, lo, hi, d) => Math.max(lo, Math.min(hi, Math.round(+v) || d)); if(o.on !== undefined) c.on = !!o.on; if(o.cap !== undefined) c.cap = n(o.cap, 1, 30, 5); if(o.imgCap !== undefined) c.imgCap = n(o.imgCap, 1, 50, 10); if(o.vidCap !== undefined) c.vidCap = n(o.vidCap, 1, 20, 3); if(o.style && typeof o.style.project === "string") style(o.style.project, o.style.words || ""); save(); },
+    info(){ fresh(); return Object.assign({on:!!cfg().on, styles:Object.assign({}, styles()), busy, ranToday:ran, picsToday:pics, vidsToday:vids, error:last}, caps()); } };
 };
