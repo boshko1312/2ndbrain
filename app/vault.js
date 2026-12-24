@@ -16,6 +16,9 @@ const TOOLS = [
   {name:"list_projects", master:false, description:"The owner's projects: how many entries each has, when it last moved, open promises.", inputSchema:S("", {})},
   {name:"open_promises", master:false, description:"What the owner promised (to someone, to work or to themself) and has not done yet, with due dates; plus open ideas.", inputSchema:S("", {})},
   {name:"add_note", master:false, description:"Add a note to the record. It is marked as added by you and sorted like any other entry. Write it for the owner, in plain words.", inputSchema:S("", {text:{type:"string", description:"The note"}, project:{type:"string", description:"Project name, if it belongs to one"}, type:{type:"string", enum:TYPES}, tags:{type:"array", items:{type:"string"}, maxItems:10}}, ["text"])},
+  {name:"grok_image", master:false, description:"Make a picture with Grok (you cannot make pictures yourself; Grok can). Use it whenever the owner needs an image: illustrations, icons, mock-ups, product or social images, lesson pictures. It uses the owner's Grok plan, not their Claude limits, and has a daily limit. Takes about half a minute. The picture is saved in the record and sent to the owner's phone; the reply gives its file path, which you may copy into a project if the owner wants it there. The project's saved style is added by itself. To change or keep an existing picture consistent, give it as start_file.", inputSchema:S("", {prompt:{type:"string", description:"What the picture shows, in plain words"}, project:{type:"string", description:"Project name, so it is filed there and gets that project's style"}, start_file:{type:"string", description:"Optional: full path of a JPG, PNG or WebP picture (in the owner's projects folder or the record) for Grok to edit instead of starting from nothing"}}, ["prompt"])},
+  {name:"grok_video", master:false, description:"Make a short video with Grok. Best: give start_file, a picture to animate, so the video keeps its look. Uses the owner's Grok plan (a small daily limit) and takes a few minutes. Saved in the record and sent to the owner's phone; the reply gives the file path.", inputSchema:S("", {prompt:{type:"string", description:"What happens in the video"}, project:{type:"string"}, start_file:{type:"string", description:"Optional: full path of a picture to animate"}}, ["prompt"])},
+  {name:"grok_research", master:false, description:"Ask Grok to research something on the web, or on X (x.com) with on_x, to hear what people are saying right now. Use it for fresh news, reactions, trends and competitors, and to save the owner's Claude limits on long web research. Takes a few minutes. The brief is filed in the record and returned to you.", inputSchema:S("", {topic:{type:"string"}, on_x:{type:"boolean", description:"Look at posts on X"}}, ["topic"])},
   {name:"edit_entry", master:true, description:"Change an entry: its text, project, area, type or tags. Leave out what stays the same. The owner can undo it.", inputSchema:S("", {id:{type:"string"}, text:{type:"string"}, project:{type:"string"}, area:{type:"string"}, type:{type:"string", enum:TYPES}, tags:{type:"array", items:{type:"string"}, maxItems:20}}, ["id"])},
   {name:"mark_done", master:true, description:"Mark an entry or a promise as done, by its id. The owner can undo it.", inputSchema:S("", {id:{type:"string"}}, ["id"])},
   {name:"delete_entry", master:true, description:"Move an entry to the bin. It is kept there for 7 days and the owner can bring it back.", inputSchema:S("", {id:{type:"string"}}, ["id"])},
@@ -53,6 +56,11 @@ module.exports = function vault(o){
     return ids.map(id => { try{ const b = JSON.parse(fs.readFileSync(path.join(BIN, id, "entry.json"), "utf8")); return {id, title:line1(b.entry.text), by:b.by, binned:b.binned, left:Math.max(0, Math.ceil((b.binned+BIN_DAYS*864e5-Date.now())/864e5))}; }catch(e){ return null; } }).filter(Boolean).sort((a, b) => b.binned-a.binned); }
   function sweep(){ for(const b of bin()) if(Date.now()-b.binned > BIN_DAYS*864e5) fs.rmSync(path.join(BIN, b.id), {recursive:true, force:true}); }
 
+  /* a picture or video from Grok, for an AI program; the server checks the start picture's place and kind */
+  async function media(a, kind, x){ const g = o.grok; if(!g || !g.on()) throw new Error("Grok is switched off in Second Brain. The owner can switch it on in Settings or with /grok on from the phone.");
+    const r = await g.media(kind, need(x.prompt, "prompt").slice(0, 2000), typeof x.project === "string" ? x.project.trim().slice(0, 120) : "", typeof x.start_file === "string" ? x.start_file : "", a.name);
+    count(a, "adds"); log(a, "grok_"+kind, r.e.id, "Asked Grok for a "+(kind === "video" ? "video" : "picture")+": "+cut(x.prompt, 80), {remove:r.e.id}); save();
+    return "Made and saved as "+r.e.id+(r.e.project ? " in "+r.e.project : "")+". The owner's phone got it too.\nFile"+(r.paths.length > 1 ? "s" : "")+": "+r.paths.join(", ")+"\nShow it to the owner or copy it where they want it; to make a matching one, pass this file as start_file."; }
   /* what each tool does */
   const run = {
     search_record(a, x){ const words = need(x.query, "words to search for").toLowerCase().split(/\s+/).filter(Boolean), n = Math.min(50, Math.max(1, x.limit | 0 || 10));
@@ -85,6 +93,10 @@ module.exports = function vault(o){
       if(e){ if(e.done) return "It was already done."; o.markDone(id); count(a, "changes"); log(a, "mark_done", id, "Marked done: "+line1(e.text), {set:{done:false}}); save(); return "Marked done."; }
       const p = o.promises.list().find(q => q.id === id); if(!p) throw new Error("No entry or promise has that id.");
       if(p.state === "done") return "It was already done."; const u = o.promises.act(id, "done"); count(a, "changes"); log(a, "mark_done", id, "Marked done: "+p.title, {promise:u}); save(); return "Marked done."; },
+    async grok_image(a, x){ return media(a, "image", x); },
+    async grok_video(a, x){ return media(a, "video", x); },
+    async grok_research(a, x){ const g = o.grok; if(!g || !g.on()) throw new Error("Grok is switched off in Second Brain. The owner can switch it on in Settings or with /grok on from the phone.");
+      const r = await g.brief(need(x.topic, "topic"), !!x.on_x, a.name); count(a, "adds"); log(a, "grok_research", r.e.id, "Asked Grok to research: "+cut(x.topic, 80), {remove:r.e.id}); save(); return "Filed as "+r.e.id+".\n\n"+cut(r.text, CAP); },
     delete_entry(a, x){ const e = o.entries.get(need(x.id, "id")); if(!e) throw new Error("No entry has that id.");
       toBin(e, a.name); o.removeEntry(e.id); count(a, "changes"); log(a, "delete_entry", e.id, "Moved to the bin: "+line1(e.text), {restore:e.id}); save();
       return "Moved to the bin. It stays there for "+BIN_DAYS+" days; restore_entry or the owner can bring it back."; },
@@ -98,7 +110,7 @@ module.exports = function vault(o){
       if(!a.on) throw Object.assign(new Error(a.name+" is switched off on the Settings page."), {code:403});
       const t = TOOLS.find(x => x.name === tool); if(!t || !run[tool]) throw new Error("Unknown tool.");
       if(t.master && !a.master) throw Object.assign(new Error("Only the master AI may do that. "+a.name+" may search, read and add notes."), {code:403});
-      const out = run[tool](a, args && typeof args === "object" ? args : {}); a.last = Date.now(); save(); return out; },
+      a.last = Date.now(); save(); return run[tool](a, args && typeof args === "object" ? args : {}); },      /* a Grok tool answers later, as a promise */
     info(){ const d = day(); return {kinds:KINDS, mcp:path.join(__dirname, "mcp.js"), port:o.port, binDays:BIN_DAYS,
       agents:st.agents.map(a => ({id:a.id, name:a.name, kind:a.kind, master:!!a.master, on:!!a.on, made:a.made, last:a.last || 0, today:(a.days || {})[d] || {reads:0, adds:0, changes:0}})),
       acts:st.acts.slice(0, 30).map(x => ({n:x.n, at:x.at, agent:x.agent, what:x.what, undone:!!x.undone, can:!!x.undo && !x.undone})), bin:bin()}; },

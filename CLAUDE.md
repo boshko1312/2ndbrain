@@ -25,7 +25,9 @@ and keeps their projects moving with unattended Claude Code runs.
   `/video` as its caption, or replied to, is put in Grok's working folder as `start.*` and Grok edits or animates it
   (then it may also read files). `/style Project: words` keeps a look per project (`settings.json`), added to every
   picture and video for it. `/grok x topic` asks the research to look at posts on x.com. `/grokdo`: a project bot run by
-  Grok (see bots). Every run also passes a blocked list of command, edit and helper tools, because Grok ignores the whole
+  Grok (see bots). AI programs get the same through the connector: `grok_image`, `grok_video` (both with an optional
+  `start_file`, which must be a picture in the projects folder or the record's `files/`) and `grok_research` (`on_x`);
+  the connector's opening note tells Claude Code when to use them. Every run also passes a blocked list of command, edit and helper tools, because Grok ignores the whole
   allowed list when one name in it is unknown. Never commands; `XAI_API_KEY` is stripped. Daily caps for research,
   pictures and videos. It uses the person's SuperGrok weekly allowance; the cost Grok reports is list price, not a charge.
 - `app/vault.js` + `app/mcp.js`: the record for the person's AI programs. `mcp.js` is a small MCP connector (stdio,

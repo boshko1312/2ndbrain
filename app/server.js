@@ -115,7 +115,7 @@ const NAMES = {note:"Note", idea:"Idea", thought:"Thought", todo:"To do", questi
 const label = e => NAMES[e.type]+(e.project ? " · "+e.project : "")+(e.area !== "Unsorted" ? " · "+e.area : " · not sorted into an area yet");
 const hooks = {}, phone = require("./telegram")({settings, save:saveSettings, addEntry, label, hooks});
 const markDone = id => { const e = entries.get(id); if(e && !e.done) append({op:"edit", id, ts:new Date().toISOString(), set:{done:true}}); promises.entryDone(id); };
-const vault = require("./vault")({root:ROOT, port:PORT, entries, append, addEntry, removeEntry, markDone, promises, fields, folders:() => folderProjects()});      // the record for the person's AI programs, through app/mcp.js
+const vault = require("./vault")({root:ROOT, port:PORT, entries, append, addEntry, removeEntry, markDone, promises, fields, folders:() => folderProjects(), grok:{on:() => grokRun.on(), brief:(t, x, by) => grokBrief(t, x, by).go(), media:aiMedia}});      // the record for the person's AI programs, through app/mcp.js
 const chats = require("./chats")({root:ROOT, settings, save:saveSettings, ask:require("./claude").ask, base:BASE});
 const prefs = n => boardPrefs.get(String(n || "").toLowerCase()) || {};
 const bots = require("./bots")({root:ROOT, settings, save:saveSettings, entries, addEntry, notify:phone.notify, markDone, extra:() => chats.briefLines().concat(board.briefLines()), lead:() => promises.briefLines().concat(life.briefLines()), base:BASE, folders:folderProjects, prefs, grok:{on:() => grokRun.on(), work:(t, o) => grokRun.work(t, o)}});
@@ -133,14 +133,34 @@ function boardAct(b){ const now = new Date().toISOString();      // one choice o
   append({op:"board", ts:now, project:name, set}); return {project:name, set:undo}; }
 const promiseView = () => ({promises:promises.list().filter(p => p.state !== "dropped" || Date.now()-p.created < 7*864e5), metric:promises.metric(), badDay:promises.quiet(), usage:require("./claude").usage()});
 const line1 = (t, n) => { t = String(t || "").split("\n").map(x => x.trim()).find(Boolean) || ""; return t.length > n ? t.slice(0, n-1)+"…" : t; };
+/* a research brief from Grok: the request, and running it (the brief is filed as an entry and the phone is told) */
+function grokBrief(arg, onX, by){
+  const g = sort(arg, [], [...entries.values()], folderProjects()), have = g.project ? [...entries.values()].filter(e => e.project === g.project && e.via !== "bot" && e.via !== "grok").sort((a, b) => a.ts < b.ts ? 1 : -1).slice(0, 5).map(e => "- "+line1(e.text, 160)).filter(x => x.length > 2) : [];
+  const req = "Research request from my Second Brain.\n\nTopic: "+arg+(onX ? "\n\nLook at what people are posting about this on X (x.com) right now: the main opinions, how strong the reaction is, notable accounts, and links to a few posts. Say how recent the posts are." : "")+(have.length ? "\n\nWhat I already have on this:\n"+have.join("\n") : "")+
+    "\n\nAnswer in exactly this form:\nBRIEF · <a short title>\nProject: "+(g.project || "<project name, or none>")+"\nArea: "+(g.area !== "Unsorted" ? g.area : "<one of: "+AREAS.slice(0, -1).join(", ")+">")+"\nTags: <two to four words, comma separated>"+(onX ? ", x" : "")+"\n\n<What it is, in two lines. What is true and what is not, with sources. Why it matters to me. What I could do with it.>";
+  const go = () => grokRun.ask(req+"\n\nSearch the web as needed"+(onX ? ", including x.com posts" : "")+". Do not run commands or change files. Reply with the brief only.").then(t => { t = String(t || "").trim(); if(!t) throw new Error("Grok gave an empty answer.");
+      if(!/^\s*(?:GROK\s+)?BRIEF\s*[·:\-]/i.test(t)) t = "BRIEF · "+line1(arg, 80)+"\nProject: "+(g.project || "none")+"\nArea: "+g.area+"\nTags: research"+(onX ? ", x" : "")+"\n\n"+t;
+      const e = addEntry({text:t.slice(0, 150000)}, {via:"grok"}); phone.notify("🔎 Grok's brief is in"+(by ? " ("+by+" asked)" : "")+": "+line1(t.replace(/^\s*(?:GROK\s+)?BRIEF\s*[·:\-]\s*/i, ""), 90)+"\nSaved · "+label(e)); return {e, text:t}; });
+  return {req, go}; }
+/* an AI program's picture or video: a start picture must be an image file in the projects folder or the record's files, nowhere else */
+async function aiMedia(kind, what, project, start, by){ let pic = null;
+  if(start){ const f = path.resolve(String(start)), inside = d => { const r = path.relative(d, f); return !!r && !r.startsWith("..") && !path.isAbsolute(r); };
+    if(!/\.(jpe?g|png|webp)$/i.test(f)) throw new Error("start_file must be a JPG, PNG or WebP picture.");
+    if(!(inside(path.join(ROOT, "files")) || (inside(BASE) && !inside(ROOT)))) throw new Error("start_file must be in the owner's projects folder ("+BASE+") or the record's files.");
+    let st; try{ st = fs.statSync(f); }catch(e){ throw new Error("start_file was not found: "+f); } if(!st.isFile() || st.size > 10*1024*1024) throw new Error("start_file must be a picture file of at most 10 MB.");
+    pic = {name:path.basename(f), buf:fs.readFileSync(f)}; }
+  const r = await grokMedia(kind, what, project, pic, by); return {e:r.e, text:r.text, paths:((entries.get(r.e.id) || {}).files || []).map(x => path.join(ROOT, x.file))}; }
+/* one picture or video from Grok: saved in the record (never a project folder) and sent to the phone; by names the AI that asked, if one did */
+function grokMedia(kind, what, project, pic, by){ const look = grokRun.style(project);      /* the project's saved style goes with every picture and video for it */
+  return grokRun.make(kind, what+(look ? "\nStyle: "+look : ""), pic || null).then(async r => { const e = addEntry({text:what+(pic ? "\n(made from "+(by ? "a picture "+by+" chose" : "a picture you sent")+")" : ""), files:r.files, project, tags:["grok", kind]}, {via:by ? "ai:"+by : "grok"});      /* only the words asked for: a fixed label or Grok's reply (which names its own folders) would teach the sorter that every Grok picture belongs to one project */
+    for(const f of r.files) await phone.sendFile(f, (kind === "video" ? "🎬 " : "🎨 ")+(by ? by+" asked Grok: " : "")+line1(what, 200));
+    phone.notify("Saved · "+label(e)+(r.skipped.length ? "\nNot kept: "+r.skipped.join("; ")+"." : "")); return {e, text:r.text}; }); }
 /* /image and /video: Grok on this computer makes it with its own tools only; it is kept in the record (never in a project folder) and sent to the phone */
 function grokMake(kind, arg, pic){ const how = "Write it as: /"+kind+" Project: what to make   (the project part is optional)"+(pic ? "" : "\nTo start from a picture, send it with that as its caption, or reply to it.");
   if(!arg) return how; if(!grokRun.on()) return "Grok is off. Send /grok on first: it then uses your Grok plan on this computer, not your Claude limits.";
   const k = /^([^:\n]{2,60}):\s*([\s\S]+)$/.exec(arg), named = k && folderProjects().find(p => p.toLowerCase() === k[1].trim().toLowerCase()), what = (named ? k[2] : arg).trim(), project = named || "";
-  if(what.length < 3) return how; const word = kind === "video" ? "video" : "picture", look = grokRun.style(project);      /* the project's saved style goes with every picture and video for it */
-  grokRun.make(kind, what+(look ? "\nStyle: "+look : ""), pic || null).then(async r => { const e = addEntry({text:what+(pic ? "\n(made from a picture you sent)" : ""), files:r.files, project, tags:["grok", kind]}, {via:"grok"});      /* only your words: a fixed label or Grok's reply (which names its own folders) would teach the sorter that every Grok picture belongs to one project */
-      for(const f of r.files) await phone.sendFile(f, (kind === "video" ? "🎬 " : "🎨 ")+line1(what, 200));
-      phone.notify("Saved · "+label(e)+(r.skipped.length ? "\nNot kept: "+r.skipped.join("; ")+"." : "")); })
+  if(what.length < 3) return how; const word = kind === "video" ? "video" : "picture", look = grokRun.style(project);
+  grokMedia(kind, what, project, pic, "")
     .catch(x => phone.notify((kind === "video" ? "🎬" : "🎨")+" Grok could not make that "+word+": "+x.message.slice(0, 300)));
   return "Asked Grok for that "+word+(project ? " ("+project+")" : "")+(pic ? ", starting from your picture" : "")+(look ? ", in "+project+"'s style" : "")+". "+(kind === "video" ? "Videos take a few minutes." : "Pictures take about half a minute.")+" It arrives here and is saved in your record."; }
 async function extraCommand(text, pic){ const m = /^\/(status|find|projects|bot|grok|board|image|video|style)(?:@\w+)?(?!\w)\s*([\s\S]*)$/i.exec(text); if(!m) return null; const c = m[1].toLowerCase(); let arg = m[2].trim();
@@ -163,13 +183,9 @@ async function extraCommand(text, pic){ const m = /^\/(status|find|projects|bot|
   if(/^(on|off)$/i.test(arg)){ grokRun.set({on:/on/i.test(arg)}); return grokRun.on() ? "Grok is on. /grok topic now asks Grok on this computer itself, with web search only, and files its brief here. Up to "+grokRun.info().cap+" a day. /grok off stops it." : "Grok is off. /grok topic gives you a request to forward to your Grok bot instead."; }
   if(!arg) return "Write it as: /grok what you want looked into"+(grokRun.on() ? "" : "\n/grok on lets the app ask Grok on this computer itself.");      // /grok: research outside Claude, so it does not use the Claude subscription
   const onX = /^x\s+\S/i.test(arg); if(onX) arg = arg.replace(/^x\s+/i, "");      /* /grok x topic: what people are saying on X right now */
-  const g = sort(arg, [], [...entries.values()], folderProjects()), have = g.project ? [...entries.values()].filter(e => e.project === g.project && e.via !== "bot" && e.via !== "grok").sort((a, b) => a.ts < b.ts ? 1 : -1).slice(0, 5).map(e => "- "+line1(e.text, 160)).filter(x => x.length > 2) : [];
-  const req = "Research request from my Second Brain.\n\nTopic: "+arg+(onX ? "\n\nLook at what people are posting about this on X (x.com) right now: the main opinions, how strong the reaction is, notable accounts, and links to a few posts. Say how recent the posts are." : "")+(have.length ? "\n\nWhat I already have on this:\n"+have.join("\n") : "")+
-    "\n\nAnswer in exactly this form:\nBRIEF · <a short title>\nProject: "+(g.project || "<project name, or none>")+"\nArea: "+(g.area !== "Unsorted" ? g.area : "<one of: "+AREAS.slice(0, -1).join(", ")+">")+"\nTags: <two to four words, comma separated>"+(onX ? ", x" : "")+"\n\n<What it is, in two lines. What is true and what is not, with sources. Why it matters to me. What I could do with it.>";
+  const {req, go} = grokBrief(arg, onX, "");
   if(!grokRun.on()) return "Forward the message below to your Grok bot. Forward its answer back to me and it files itself.\n\n———\n"+req;
-  grokRun.ask(req+"\n\nSearch the web as needed"+(onX ? ", including x.com posts" : "")+". Do not run commands or change files. Reply with the brief only.").then(t => { t = String(t || "").trim(); if(!t) throw new Error("Grok gave an empty answer.");
-      if(!/^\s*(?:GROK\s+)?BRIEF\s*[·:\-]/i.test(t)) t = "BRIEF · "+line1(arg, 80)+"\nProject: "+(g.project || "none")+"\nArea: "+g.area+"\nTags: research"+(onX ? ", x" : "")+"\n\n"+t;
-      const e = addEntry({text:t.slice(0, 150000)}, {via:"grok"}); phone.notify("🔎 Grok's brief is in: "+line1(t.replace(/^\s*(?:GROK\s+)?BRIEF\s*[·:\-]\s*/i, ""), 90)+"\nSaved · "+label(e)); })
+  go()
     .catch(x => phone.notify("🔎 Grok could not do that one: "+x.message.slice(0, 300)+(/used up|already working/.test(x.message) ? "" : "\n\nSend /grok off to go back to forwarding requests by hand.")));
   return "Asking Grok on your computer about: "+line1(arg, 120)+"\nIt can take a few minutes. The brief is filed and I will tell you here."; }
 Object.assign(hooks, {command:async (t, pic) => life.command(t) || chats.command(t) || promises.command(t) || (await extraCommand(t, pic)) || bots.command(t), button:d => life.button(d) || promises.button(d) || bots.button(d), reply:bots.reply,
@@ -260,7 +276,7 @@ const server = http.createServer(async (req, res) => {
     if(m === "GET" && p === "/api/board") return json(res, 200, board.view());
     if(m === "POST" && p === "/api/board"){ try{ return json(res, 200, {undo:boardAct(await body(req)), board:board.view()}); }catch(e){ return json(res, 400, {error:e.message}); } }
     if(p === "/api/ai/tools" || p === "/api/ai/call"){ const key = String(req.headers.authorization || "").replace(/^Bearer\s+/i, ""); try{      // an AI program, by its own key
-        if(m === "GET" && p === "/api/ai/tools") return json(res, 200, {tools:vault.tools(key)}); if(m === "POST" && p === "/api/ai/call"){ const b = await body(req); return json(res, 200, {text:vault.call(key, String(b.tool || ""), b.args)}); } return send(res, 405, "Method not allowed", "text/plain");
+        if(m === "GET" && p === "/api/ai/tools") return json(res, 200, {tools:vault.tools(key)}); if(m === "POST" && p === "/api/ai/call"){ const b = await body(req); return json(res, 200, {text:await vault.call(key, String(b.tool || ""), b.args)}); } return send(res, 405, "Method not allowed", "text/plain");
       }catch(e){ return json(res, [401, 403].includes(e.code) ? e.code : 400, {error:e.message}); } }
     if(m === "GET" && p === "/api/ai") return json(res, 200, vault.info());
     if(m === "POST" && p === "/api/ai"){ try{ const r = vault.act(await body(req)); return json(res, 200, Object.assign(r, {info:vault.info()})); }catch(e){ return json(res, 400, {error:e.message}); } }
