@@ -20,7 +20,7 @@ module.exports = function grok({root, settings, save}){
   const caps = () => ({cap:cfg().cap || 5, imgCap:cfg().imgCap || 10, vidCap:cfg().vidCap || 3});
   const fixed = ["--output-format", "json", "--no-auto-update", "--no-subagents"];
   function args(file){ return CMD.slice(1).concat(["--prompt-file", file, "--cwd", DIR, "--max-turns", "12", "--tools", "web_search,web_fetch", "--disallowed-tools", "run_terminal_cmd,search_replace,Agent"], fixed); }
-  function makeArgs(file, kind){ return CMD.slice(1).concat(["--prompt-file", file, "--cwd", MK, "--max-turns", "8", "--tools", kind === "video" ? "image_gen,video_gen,image_to_video" : "image_gen", "--permission-mode", "bypassPermissions"], fixed); }
+  function makeArgs(file, kind){ return CMD.slice(1).concat(["--prompt-file", file, "--cwd", MK, "--max-turns", "8", "--tools", kind === "video" ? "image_gen,image_to_video" : "image_gen", "--permission-mode", "bypassPermissions"], fixed); }
   function run(cmd, a, shell, cwd, ms){ return new Promise((ok, no) => { let out = "", err = "", c;
     const env = Object.assign({}, process.env, {GROK_DISABLE_AUTOUPDATER:"1", GROK_MEMORY:"0"}); delete env.XAI_API_KEY;      // a key in the environment would be billed instead of your login
     try{ c = spawn(cmd, a, {cwd, env, shell, windowsHide:true}); }catch(e){ return no(e); }
@@ -70,10 +70,10 @@ module.exports = function grok({root, settings, save}){
       last = ""; return {text:String(answer(out)).trim().slice(0, 1000), files, skipped}; }
     catch(e){ last = e.message; throw e; }
     finally{ busy = false; try{ fs.unlinkSync(file); }catch(e){} } }
-  /* a project bot run: Grok's file tools only, in the project folder, on the bot branch the app made for it. No commands, no web, no helpers, no pictures, no deleting.
+  /* a project bot run: Grok's file tools only, and edits are allowed only inside the project folder (a headless run refuses anything no rule allows), in the project folder, on the bot branch the app made for it. No commands, no web, no helpers, no pictures, no deleting.
      Without git it may only read. The task travels in a file kept in the record, never in the project folder. */
   async function work(prompt, o){ if(busy) throw new Error("Grok is already working on one. Wait for it to finish."); busy = true; fs.mkdirSync(DIR, {recursive:true}); const file = path.join(DIR, "task.txt"); fs.writeFileSync(file, prompt);
-    const a = CMD.slice(1).concat(["--prompt-file", file, "--cwd", o.cwd, "--max-turns", "60", "--tools", o.edit ? "read_file,grep,list_dir,search_replace,write" : "read_file,grep,list_dir", "--disallowed-tools", "run_terminal_cmd,web_search,web_fetch,task,Agent,image_gen,video_gen,image_to_video,Delete"].concat(o.edit ? ["--permission-mode", "acceptEdits"] : []), fixed);
+    const a = CMD.slice(1).concat(["--prompt-file", file, "--cwd", o.cwd, "--max-turns", "60", "--tools", o.edit ? "read_file,grep,list_dir,search_replace,write" : "read_file,grep,list_dir", "--disallowed-tools", "run_terminal_cmd,web_search,web_fetch,task,Agent,image_gen,image_to_video,Delete"].concat(o.edit ? ["--allow", "Write(./**)", "--allow", "Edit(./**)"] : []), fixed);
     try{ const out = await exec(a, o.cwd, 25*60000), j = parse(out) || {}; if(j.is_error && j.subtype !== "success") throw new Error(String(answer(out) || "Grok stopped.").slice(0, 300)); last = ""; return answer(out); }
     catch(e){ last = e.message; throw e; }
     finally{ busy = false; try{ fs.unlinkSync(file); }catch(e){} } }
