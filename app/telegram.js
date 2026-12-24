@@ -52,6 +52,9 @@ module.exports = function telegram({settings, save, addEntry, label, hooks}){ ho
       settings.telegram = {token, bot:me.username || "", pairCode:String(100000+Math.floor(Math.random()*900000)), offset:0}; save(); gen++; loop(gen); if(hooks.menu) call("setMyCommands", {commands:hooks.menu}).catch(() => {}); },
     disconnect(){ gen++; delete settings.telegram; save(); status = "off"; },
     notify(text, buttons){ const t = tg(); return t && t.chatId ? say(t.chatId, text, buttons) : Promise.resolve(null); },
+    async sendFile(f, caption){ const t = tg(); if(!t || !t.chatId) return null; const video = /^video\//.test(f.mime || ""), photo = /^image\/(jpeg|png|webp)$/.test(f.mime || "") && f.buf.length < 10*1024*1024, field = photo ? "photo" : video ? "video" : "document";      /* a picture or video Grok made, to your phone; anything else goes as a file */
+      const form = new FormData(); form.append("chat_id", String(t.chatId)); if(caption) form.append("caption", String(caption).slice(0, 1000)); form.append(field, new Blob([f.buf], {type:f.mime || "application/octet-stream"}), f.name || "file");
+      try{ const r = await fetch(API+"/bot"+t.token+"/send"+(photo ? "Photo" : video ? "Video" : "Document"), {method:"POST", body:form, signal:AbortSignal.timeout(180000)}), j = await r.json().catch(() => ({})); return j.ok ? j.result.message_id : null; }catch(e){ return null; } },
     info(){ const t = tg(); return t ? {configured:true, bot:t.bot, paired:!!t.chatId, pairCode:t.chatId ? undefined : t.pairCode, status} : {configured:false}; }
   };
 };

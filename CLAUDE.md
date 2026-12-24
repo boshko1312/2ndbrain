@@ -18,8 +18,11 @@ and keeps their projects moving with unattended Claude Code runs.
   of the file. Every change is a `promise` event; a bad day is a `badday` event.
 - `app/drop.js`: the drop folder `<record>/drop`. Each file is read once into an entry, then moved to
   `drop/added/<day>/`; nothing is deleted. New Downloads can be copied in too (off by default, copy only).
-- `app/grok.js`: runs the Grok Build program (`grok`) headless for `/grok` research, only when switched on.
-  Web search and page reading only; no commands, no file edits; `XAI_API_KEY` is stripped.
+- `app/grok.js`: runs the Grok Build program (`grok`) headless, only when switched on. `/grok` research: web search
+  and page reading only. `/image` and `/video`: Grok's image and video tools only (the only case that uses
+  `bypassPermissions`, safe because nothing else is present); the files Grok keeps under `~/.grok/sessions/` are copied
+  into the record as an entry and sent to the phone, never into a project folder. `/grokdo`: a project bot run by Grok
+  (see bots). Never commands; `XAI_API_KEY` is stripped. Daily caps for research, pictures and videos.
 - `app/vault.js` + `app/mcp.js`: the record for the person's AI programs. `mcp.js` is a small MCP connector (stdio,
   no dependencies) that Claude Code, Grok, Codex or Gemini start themselves; it passes each request to the running
   app on localhost with that AI's own key (`SECONDBRAIN_KEY`). Every AI may search, read and add notes (marked as
@@ -67,7 +70,8 @@ folder; each sub-folder there counts as a project.
 - The server listens on localhost only, checks the Host header, and refuses writes without the `X-2B` header.
 - The log is append-only. Edits are new events. Delete removes an entry's lines and files and leaves a
   tombstone.
-- A bot gets file tools only (Read, Glob, Grep, Edit, Write): no shell, no network. In a git folder it
+- A bot gets file tools only (Read, Glob, Grep, Edit, Write; for a Grok bot read_file, grep, list_dir, search_replace,
+  write): no shell, no network. In a git folder it
   works on its own `bot/...` branch; the app commits there and returns the folder to the owner's branch.
   Nothing is merged or pushed. A folder with uncommitted changes is left alone. No git means read-only.
 - Deleting an entry also removes its promises' lines, because they quote its words.
@@ -85,7 +89,9 @@ folder; each sub-folder there counts as a project.
   against the subscription's usage limits, so keep calls few and small. Calls and tokens are counted per day.
 - Grok: off by default. Switched off, `/grok topic` makes a request the person forwards to their own Grok
   bot by hand. Switched on (page or `/grok on`), the app runs `grok` on the computer with their own login,
-  up to a daily cap, web tools only. Either way, an entry starting with `BRIEF · title` and `Project:` /
+  up to a daily cap, web tools only. Switched on, `/image Project: what` and `/video Project: what` make one picture or
+  short video (saved in the record, sent to the phone), and `/grokdo Project: task` gives a project bot task to Grok
+  instead of Claude. All of it uses the person's Grok plan, not the Claude subscription. Either way, an entry starting with `BRIEF · title` and `Project:` /
   `Area:` / `Tags:` lines is filed by that header with no model call.
 - Voice: local `faster-whisper`, no model service.
 - The daily brief, `/promises`, `/find`, `/status`, `/chats`, `/badday`, reminders: plain code, no model.
@@ -98,7 +104,7 @@ folder; each sub-folder there counts as a project.
 - There is no test suite in the repo. Test with a throwaway `--dir`, and stand-ins set by environment
   variables: `SECONDBRAIN_CLAUDE_CMD` (a fake `claude`), `SECONDBRAIN_TELEGRAM_API` (a fake Telegram),
   `SECONDBRAIN_CLAUDE_DIR` (session files), `SECONDBRAIN_BASE` (the projects folder), `SECONDBRAIN_GROK_CMD`
-  (a fake `grok`), `SECONDBRAIN_DOWNLOADS` (a stand-in Downloads folder).
+  (a fake `grok`), `SECONDBRAIN_GROK_HOME` (where Grok keeps its sessions), `SECONDBRAIN_DOWNLOADS` (a stand-in Downloads folder).
 - Lines in `app/*.js` are long single statements. Never put a `//` comment in the middle of a line.
   Run `node --check` on every file you touch.
 - Untested on real Windows, real Telegram and real Claude Code at the time of writing: treat reports
