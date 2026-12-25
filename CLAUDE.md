@@ -28,7 +28,9 @@ and keeps their projects moving with unattended Claude Code runs.
   Grok (see bots). AI programs get the same through the connector: `grok_image`, `grok_video` (both with an optional
   `start_file`, which must be a picture in the projects folder or the record's `files/`) and `grok_research` (`on_x`);
   the connector's opening note tells Claude Code when to use them. Every run also passes a blocked list of command, edit and helper tools, because Grok ignores the whole
-  allowed list when one name in it is unknown. Never commands; `XAI_API_KEY` is stripped. Daily caps for research,
+  allowed list when one name in it is unknown. Connections (MCP) and Claude's skills
+  are switched off in every run: Grok loads Claude Code's by default, this app's connector included, and then asks itself
+  for the picture until its steps run out. Never commands; `XAI_API_KEY` is stripped. Daily caps for research,
   pictures and videos. It uses the person's SuperGrok weekly allowance; the cost Grok reports is list price, not a charge.
 - `app/vault.js` + `app/mcp.js`: the record for the person's AI programs. `mcp.js` is a small MCP connector (stdio,
   no dependencies) that Claude Code, Grok, Codex or Gemini start themselves; it passes each request to the running

@@ -18,12 +18,14 @@ module.exports = function grok({root, settings, save}){
   let busy = false, last = "", today = "", ran = 0, pics = 0, vids = 0;
   const day = () => new Date().toDateString(), fresh = () => { if(today !== day()){ today = day(); ran = 0; pics = 0; vids = 0; } };
   const caps = () => ({cap:cfg().cap || 5, imgCap:cfg().imgCap || 10, vidCap:cfg().vidCap || 3});
-  const fixed = ["--output-format", "json", "--no-auto-update", "--no-subagents"];
-  const NEVER = "run_terminal_cmd,search_replace,write,task,Agent,Delete";      /* a second lock: if Grok ever ignores the allowed list (it does when a name in it is unknown), these stay removed, because the blocked list always wins */
+  const fixed = ["--output-format", "json", "--no-auto-update", "--no-subagents", "--deny", "MCPTool"];
+  const OUTSIDE = "search_tool,use_tool", NEVER = "run_terminal_cmd,search_replace,write,task,Agent,Delete,"+OUTSIDE;      /* OUTSIDE: Grok reaches connected programs through these two, even when they are not on the allowed list */
+  /* a second lock: if Grok ever ignores the allowed list (it does when a name in it is unknown), these stay removed, because the blocked list always wins */
   function args(file){ return CMD.slice(1).concat(["--prompt-file", file, "--cwd", DIR, "--max-turns", "12", "--tools", "web_search,web_fetch", "--disallowed-tools", NEVER+",image_gen,image_to_video"], fixed); }
-  function makeArgs(file, kind, ref){ return CMD.slice(1).concat(["--prompt-file", file, "--cwd", MK, "--max-turns", "8", "--tools", (kind === "video" ? "image_gen,image_to_video" : "image_gen")+(ref ? ",read_file,list_dir" : ""), "--disallowed-tools", NEVER+",web_search,web_fetch", "--permission-mode", "bypassPermissions"], fixed); }      /* with a starting picture it may also look at files, to find and see that picture */
+  function makeArgs(file, kind, ref){ return CMD.slice(1).concat(["--prompt-file", file, "--cwd", MK, "--max-turns", "12", "--tools", (kind === "video" ? "image_gen,image_to_video" : "image_gen")+(ref ? ",read_file,list_dir" : ""), "--disallowed-tools", NEVER+",web_search,web_fetch", "--permission-mode", "bypassPermissions"], fixed); }      /* with a starting picture it may also look at files, to find and see that picture */
   function run(cmd, a, shell, cwd, ms){ return new Promise((ok, no) => { let out = "", err = "", c;
-    const env = Object.assign({}, process.env, {GROK_DISABLE_AUTOUPDATER:"1", GROK_MEMORY:"0"}); delete env.XAI_API_KEY;      // a key in the environment would be billed instead of your login
+    const env = Object.assign({}, process.env, {GROK_DISABLE_AUTOUPDATER:"1", GROK_MEMORY:"0", GROK_CLAUDE_MCPS_ENABLED:"false", GROK_CURSOR_MCPS_ENABLED:"false", GROK_CLAUDE_SKILLS_ENABLED:"false", GROK_CURSOR_SKILLS_ENABLED:"false"}); delete env.XAI_API_KEY;      /* Grok would otherwise load Claude Code's connections, this app included, and ask itself for the picture */
+    /* a key in the environment would be billed instead of your login */
     try{ c = spawn(cmd, a, {cwd, env, shell, windowsHide:true}); }catch(e){ return no(e); }
     const t = setTimeout(() => { c.kill(); no(new Error("Grok took longer than "+Math.round(ms/60000)+" minutes and was stopped.")); }, ms);
     c.on("error", e => { clearTimeout(t); no(e); }); c.stdout.on("data", d => out += d); c.stderr.on("data", d => err += d); c.stdin.on("error", () => {}); c.stdin.end();
@@ -80,7 +82,7 @@ module.exports = function grok({root, settings, save}){
   /* a project bot run: Grok's file tools only, and edits are allowed only inside the project folder (a headless run refuses anything no rule allows), in the project folder, on the bot branch the app made for it. No commands, no web, no helpers, no pictures, no deleting.
      Without git it may only read. The task travels in a file kept in the record, never in the project folder. */
   async function work(prompt, o){ if(busy) throw new Error("Grok is already working on one. Wait for it to finish."); busy = true; fs.mkdirSync(DIR, {recursive:true}); const file = path.join(DIR, "task.txt"); fs.writeFileSync(file, prompt);
-    const a = CMD.slice(1).concat(["--prompt-file", file, "--cwd", o.cwd, "--max-turns", "60", "--tools", o.edit ? "read_file,grep,list_dir,search_replace,write" : "read_file,grep,list_dir", "--disallowed-tools", "run_terminal_cmd,web_search,web_fetch,task,Agent,image_gen,image_to_video,Delete"].concat(o.edit ? ["--allow", "Write(./**)", "--allow", "Edit(./**)"] : []), fixed);
+    const a = CMD.slice(1).concat(["--prompt-file", file, "--cwd", o.cwd, "--max-turns", "60", "--tools", o.edit ? "read_file,grep,list_dir,search_replace,write" : "read_file,grep,list_dir", "--disallowed-tools", "run_terminal_cmd,web_search,web_fetch,task,Agent,image_gen,image_to_video,Delete,"+OUTSIDE].concat(o.edit ? ["--allow", "Write(./**)", "--allow", "Edit(./**)"] : []), fixed);
     try{ const out = await exec(a, o.cwd, 25*60000), j = parse(out) || {}; if(j.is_error && j.subtype !== "success") throw new Error(String(answer(out) || "Grok stopped.").slice(0, 300)); last = ""; return answer(out); }
     catch(e){ last = e.message; throw e; }
     finally{ busy = false; try{ fs.unlinkSync(file); }catch(e){} } }
