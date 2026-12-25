@@ -33,7 +33,9 @@ and keeps their projects moving with unattended Claude Code runs.
   for the picture until its steps run out. Never commands; `XAI_API_KEY` is stripped. Daily caps for research,
   pictures and videos. It uses the person's SuperGrok weekly allowance; the cost Grok reports is list price, not a charge.
 - `app/gemini.js`: Gemini through Google's Antigravity program (`agy`), only when switched on (`/gemini on`). Makes the
-  `/image` pictures (Grok makes them when Gemini is off) and runs `/geminido` project bots. No video tool. Every run passes its
+  `/image` pictures, does `/research` (and `/grok topic`), and runs `/geminido` project bots; Grok does these when Gemini is
+  off, and always reads X (`/grok x`) while it is on. `/gemini question` with a video, recording, PDF or picture has it look at that
+  file (AI programs: `gemini_look`). It has no video tool: `/video` uses Grok, or hands back a request to paste into Google Flow. Every run passes its
   own settings: `useG1Credits:false` (never spends credits), `agentMode:""` (its Auto mode writes outside the project folder,
   tested) and permission rules: commands, web pages, connections, the record and the temp folder denied, writing allowed
   only in the project folder. API keys are stripped. Started without a shell. Pictures come from `~/.gemini/antigravity-cli/brain/<run>/`.

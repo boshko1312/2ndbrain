@@ -28,6 +28,11 @@ module.exports = function telegram({settings, save, addEntry, label, hooks}){ ho
         if(!ok) return say(chat, "That is not a picture I can start from. Send a photo, or a JPG or PNG file."); const size = ph ? ph.file_size : d.file_size; if((size || 0) > 10*1024*1024) return say(chat, "That picture is over 10 MB. Send a smaller one.");
         try{ pic = await download(ph ? ph.file_id : d.file_id, ph ? "start.jpg" : d.file_name, ph ? "image/jpeg" : d.mime_type); }catch(e){ return say(chat, "Could not download that picture from Telegram. Try again."); } }
       const r = await hooks.command(text, pic); return r && typeof r === "object" ? say(chat, r.text, r.buttons) : say(chat, r || HELP); }
+    if(/^\/gemini(?:@\w+)?(?!\w)/i.test(text) && hooks.command){ const media = x => x && (x.video || x.video_note || x.audio || x.voice || x.document || (x.photo && x.photo[x.photo.length-1])), own = media(m), from = own ? m : m.reply_to_message, d = media(from);      /* /gemini with a file, or as a reply to one: that file goes with the question */
+      if(d){ if((d.file_size || 0) > 20*1024*1024) return say(chat, "That file is over 20 MB, which a Telegram bot cannot download. Put it in the drop folder on your computer and ask Claude Code to have Gemini look at it."); let f;
+        const name = d.file_name || (from.photo ? "photo.jpg" : from.voice ? "voice.ogg" : from.audio ? "audio.mp3" : "video.mp4");
+        try{ f = Object.assign(await download(d.file_id, name, d.mime_type || (from.photo ? "image/jpeg" : "")), {kept:!own}); }catch(e){ return say(chat, "Could not download that file from Telegram. Try again."); }
+        const r = await hooks.command(text, f); return say(chat, r || HELP); } }
     if(/^\/\w/.test(text) && !m.photo && !m.document){ const r = hooks.command ? await hooks.command(text) : null; return r && typeof r === "object" ? say(chat, r.text, r.buttons) : say(chat, r || HELP); }
     const files = [], notes = [];
     const grab = async (id, name, mime, size) => { if((size || 0) > 20*1024*1024){ notes.push(name+" is over 20 MB, which a Telegram bot cannot download"); return; } try{ files.push(await download(id, name, mime)); }catch(e){ notes.push("could not download "+name); } };
