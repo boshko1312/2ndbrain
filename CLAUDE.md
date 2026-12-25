@@ -32,6 +32,12 @@ and keeps their projects moving with unattended Claude Code runs.
   are switched off in every run: Grok loads Claude Code's by default, this app's connector included, and then asks itself
   for the picture until its steps run out. Never commands; `XAI_API_KEY` is stripped. Daily caps for research,
   pictures and videos. It uses the person's SuperGrok weekly allowance; the cost Grok reports is list price, not a charge.
+- `app/gemini.js`: Gemini through Google's Antigravity program (`agy`), only when switched on (`/gemini on`). Makes the
+  `/image` pictures (Grok makes them when Gemini is off) and runs `/geminido` project bots. No video tool. Every run passes its
+  own settings: `useG1Credits:false` (never spends credits), `agentMode:""` (its Auto mode writes outside the project folder,
+  tested) and permission rules: commands, web pages, connections, the record and the temp folder denied, writing allowed
+  only in the project folder. API keys are stripped. Started without a shell. Pictures come from `~/.gemini/antigravity-cli/brain/<run>/`.
+  Google's rules on running it from other programs are unclear; the owner knows and chose to use it.
 - `app/vault.js` + `app/mcp.js`: the record for the person's AI programs. `mcp.js` is a small MCP connector (stdio,
   no dependencies) that Claude Code, Grok, Codex or Gemini start themselves; it passes each request to the running
   app on localhost with that AI's own key (`SECONDBRAIN_KEY`). Every AI may search, read and add notes (marked as
@@ -113,7 +119,7 @@ folder; each sub-folder there counts as a project.
 - There is no test suite in the repo. Test with a throwaway `--dir`, and stand-ins set by environment
   variables: `SECONDBRAIN_CLAUDE_CMD` (a fake `claude`), `SECONDBRAIN_TELEGRAM_API` (a fake Telegram),
   `SECONDBRAIN_CLAUDE_DIR` (session files), `SECONDBRAIN_BASE` (the projects folder), `SECONDBRAIN_GROK_CMD`
-  (a fake `grok`), `SECONDBRAIN_GROK_HOME` (where Grok keeps its sessions), `SECONDBRAIN_DOWNLOADS` (a stand-in Downloads folder).
+  (a fake `grok`), `SECONDBRAIN_GROK_HOME` (where Grok keeps its sessions), `SECONDBRAIN_GEMINI_CMD` and `SECONDBRAIN_GEMINI_HOME` (the same for `agy`), `SECONDBRAIN_DOWNLOADS` (a stand-in Downloads folder).
 - Lines in `app/*.js` are long single statements. Never put a `//` comment in the middle of a line.
   Run `node --check` on every file you touch.
 - Untested on real Windows, real Telegram and real Claude Code at the time of writing: treat reports
